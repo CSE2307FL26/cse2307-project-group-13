@@ -22,17 +22,16 @@ public class MainMenu {
     private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private Bank bank;
+    private User currentUser;
     private Scanner keyboardInput;
 
-    public MainMenu() {
-        this.bank = new Bank();
-        this.bank.openAccount();
-        this.keyboardInput = new Scanner(System.in);
+    public MainMenu(Bank bank, User currentUser, Scanner keyboardInput) {
+        this.bank = bank;
+        this.currentUser = currentUser;
+        this.keyboardInput = keyboardInput;
     }
 
     public void displayOptions() {
-        System.out.println("Welcome to the 237 Bank App!");
-
         System.out.println(DEPOSIT_SELECTION + ". Make a deposit");
         System.out.println(OPEN_ACCOUNT_SELECTION + ". Open a new account");
         System.out.println(CHECK_BALANCE_SELECTION + ". Check an account balance");
@@ -40,11 +39,13 @@ public class MainMenu {
         System.out.println(WITHDRAW_SELECTION + ". Withdraw funds");
         System.out.println(TRANSFER_SELECTION + ". Transfer between accounts");
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
-        System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
-        System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
-        System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
+        if (currentUser.isAdmin()) {
+            System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
+            System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
+            System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
+        }
         System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
-        System.out.println(EXIT_SELECTION + ". Exit the app");
+        System.out.println(EXIT_SELECTION + ". Log out");
 
     }
 
@@ -75,6 +76,13 @@ public class MainMenu {
             } catch (NumberFormatException e) {
                 System.out.println("Invalid input. Please enter a positive number.");
             }
+        }
+    }
+
+    private void requireAdmin() {
+        if (!currentUser.isAdmin()) {
+            throw new IllegalStateException(
+                    "Administrator access required.");
         }
     }
 
@@ -122,7 +130,7 @@ public class MainMenu {
     }
 
     public int selectAccountNumber() {
-        Set<Integer> accountNumbers = bank.getAccountNumbers();
+        Set<Integer> accountNumbers = bank.getAccountNumbers(currentUser);
         if (accountNumbers.isEmpty()) {
             throw new IllegalStateException(
                     "No accounts available. Open a new account first.");
@@ -135,11 +143,9 @@ public class MainMenu {
                     + bank.getAccount(accountNumber).getName());
         }
 
-        int accountNumber = -1;
-
         while (true) {
-            accountNumber = readInteger("Enter an account number: ");
-            if (bank.hasAccount(accountNumber)) {
+            int accountNumber = readInteger("Enter an account number: ");
+            if (accountNumbers.contains(accountNumber)) {
                 return accountNumber;
             }
             System.out.println("That account number does not exist. Please try again.");
@@ -154,7 +160,7 @@ public class MainMenu {
     }
 
     public void performOpenAccount() {
-        int accountNumber = bank.openAccount();
+        int accountNumber = bank.openAccount(currentUser);
         System.out.println("Opened new account #" + accountNumber);
     }
 
@@ -220,6 +226,7 @@ public class MainMenu {
     }
 
     public void performCollectFee() {
+        requireAdmin();
         int accountNumber = selectAccountNumber();
         double feeAmount = readPositiveNumber("Enter the fee amount to collect: ");
         try {
@@ -231,6 +238,7 @@ public class MainMenu {
     }
 
     public void performAddInterest() {
+        requireAdmin();
         int accountNumber = selectAccountNumber();
         double rate = readPositiveNumber("Enter the interest rate (%): ");
         try {
@@ -242,6 +250,7 @@ public class MainMenu {
     }
 
     public void performViewAllBalances() {
+        requireAdmin();
         Map<Integer, Double> balances = bank.getAllAccountBalances();
 
         if (balances.isEmpty()) {
@@ -282,8 +291,7 @@ public class MainMenu {
     }
 
     public static void main(String[] args) {
-        MainMenu bankApp = new MainMenu();
-        bankApp.run();
+        new LoginMenu().run();
     }
 
 }

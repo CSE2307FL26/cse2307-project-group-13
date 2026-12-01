@@ -6,13 +6,20 @@ import java.util.List;
 public class BankAccount {
 
     private double balance;
-    private String name;
+    private String ownerUsername;
+    private String name; // Account name
     private final List<String> transactionHistory;
 
-    public BankAccount() {
+    public BankAccount(String ownerUsername) {
+        if (ownerUsername == null || ownerUsername.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "An account must have an owner.");
+        }
+
+        this.ownerUsername = ownerUsername.trim();
         this.balance = 0;
         this.name = "Unnamed";
-        transactionHistory = new ArrayList<>();
+        this.transactionHistory = new ArrayList<>();
     }
 
     // Helper method to validate that the amount is positive and finite
@@ -69,10 +76,14 @@ public class BankAccount {
         return name;
     }
 
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
     public void setName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException(
-                "Account name cannot be empty."
+                    "Account name cannot be empty."
             );
         }
 
