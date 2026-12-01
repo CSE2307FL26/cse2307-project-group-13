@@ -1,6 +1,7 @@
 package main;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,9 +15,20 @@ public class Bank {
         this.nextAccountNumber = 1;
     }
 
-    public int openAccount() {
+    public Bank(Map<Integer, BankAccount> savedAccounts, int nextNumber) {
+        this();
+
+        if (savedAccounts == null || nextNumber < 1) {
+            throw new IllegalArgumentException("Invalid saved bank.");
+        }
+
+        this.accounts = new LinkedHashMap<>(savedAccounts);
+        this.nextAccountNumber = nextNumber;
+    }
+
+    public int openAccount(User user) {
         int accountNumber = nextAccountNumber;
-        accounts.put(accountNumber, new BankAccount());
+        accounts.put(accountNumber, new BankAccount(user.getUsername()));
         nextAccountNumber++;
         return accountNumber;
     }
@@ -26,8 +38,8 @@ public class Bank {
     }
 
     public BankAccount getAccount(int accountNumber) {
-        if(!hasAccount(accountNumber)) {
-            throw new IllegalArgumentException();
+        if (!hasAccount(accountNumber)) {
+            throw new IllegalArgumentException("Account number " + accountNumber + " does not exist.");
         }
         return accounts.get(accountNumber);
     }
@@ -36,8 +48,24 @@ public class Bank {
         return getAccount(accountNumber).getBalance();
     }
 
-    public Set<Integer> getAccountNumbers() {
-        return accounts.keySet();
+    public Set<Integer> getAccountNumbers(User user) {
+        Set<Integer> visibleAccounts = new LinkedHashSet<>();
+
+        for (int accountNumber : accounts.keySet()) {
+            BankAccount account = accounts.get(accountNumber);
+
+            boolean isOwner = user.getUsername().equals(account.getOwnerUsername());
+
+            if (user.isAdmin() || isOwner) {
+                visibleAccounts.add(accountNumber);
+            }
+        }
+
+        return visibleAccounts;
+    }
+
+    public Map<Integer, BankAccount> getAccounts() {
+        return accounts;
     }
 
     public void closeAccount(int accountNumber) {
@@ -45,7 +73,7 @@ public class Bank {
 
         if (account.getBalance() != 0) {
             throw new IllegalStateException(
-                "Account still has money. Please withdraw or transfer it first."
+                    "Account still has money. Please withdraw or transfer it first."
             );
         }
 
@@ -61,6 +89,20 @@ public class Bank {
         BankAccount toAccount = getAccount(toAccountNumber);
         fromAccount.withdraw(amount);
         toAccount.deposit(amount);
+    }
+
+    public Map<Integer, Double> getAllAccountBalances() {
+        Map<Integer, Double> balances = new LinkedHashMap<>();
+
+        for (int accountNumber : accounts.keySet()) {
+            balances.put(accountNumber, accounts.get(accountNumber).getBalance());
+        }
+
+        return balances;
+    }
+
+    public int getNextAccountNumber() {
+        return nextAccountNumber;
     }
 
 }

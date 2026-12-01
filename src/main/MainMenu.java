@@ -1,7 +1,9 @@
 package main;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
+import java.util.Set;
 
 public class MainMenu {
 
@@ -12,21 +14,24 @@ public class MainMenu {
     private static final int WITHDRAW_SELECTION = 5;
     private static final int TRANSFER_SELECTION = 6;
     private static final int SHOW_HISTORY_SELECTION = 7;
-    private static final int EXIT_SELECTION = 8;
-    private static final int MAX_SELECTION = 8;
+    private static final int COLLECT_FEE_SELECTION = 8;
+    private static final int ADD_INTEREST_SELECTION = 9;
+    private static final int VIEW_ALL_BALANCES_SELECTION = 10;
+    private static final int NAME_ACCOUNT_SELECTION = 11;
+    private static final int EXIT_SELECTION = 12;
+    private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private Bank bank;
+    private User currentUser;
     private Scanner keyboardInput;
 
-    public MainMenu() {
-        this.bank = new Bank();
-        this.bank.openAccount();
-        this.keyboardInput = new Scanner(System.in);
+    public MainMenu(Bank bank, User currentUser, Scanner keyboardInput) {
+        this.bank = bank;
+        this.currentUser = currentUser;
+        this.keyboardInput = keyboardInput;
     }
 
     public void displayOptions() {
-        System.out.println("Welcome to the 237 Bank App!");
-
         System.out.println(DEPOSIT_SELECTION + ". Make a deposit");
         System.out.println(OPEN_ACCOUNT_SELECTION + ". Open a new account");
         System.out.println(CHECK_BALANCE_SELECTION + ". Check an account balance");
@@ -34,49 +39,90 @@ public class MainMenu {
         System.out.println(WITHDRAW_SELECTION + ". Withdraw funds");
         System.out.println(TRANSFER_SELECTION + ". Transfer between accounts");
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
-        System.out.println(EXIT_SELECTION + ". Exit the app");
+        if (currentUser.isAdmin()) {
+            System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
+            System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
+            System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
+        }
+        System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
+        System.out.println(EXIT_SELECTION + ". Log out");
 
+    }
+
+    private String readLine(String prompt) {
+        System.out.println(prompt);
+        return keyboardInput.nextLine().trim();
+    }
+
+    private int readInteger(String prompt) {
+        while (true) {
+            try {
+                return Integer.parseInt(readLine(prompt));
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a whole number.");
+            }
+        }
+    }
+
+    private double readPositiveNumber(String prompt) {
+        while (true) {
+            try {
+                double number = Double.parseDouble(readLine(prompt));
+                if (number <= 0 || !Double.isFinite(number)) {
+                    System.out.println("Please enter a positive number.");
+                    continue;
+                }
+                return number;
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a positive number.");
+            }
+        }
+    }
+
+    private void requireAdmin() {
+        if (!currentUser.isAdmin()) {
+            throw new IllegalStateException(
+                    "Administrator access required.");
+        }
     }
 
     public int getUserSelection(int max) {
         int selection = -1;
-        while (selection < 1 || selection > max) {
-            System.out.print("Please make a selection: ");
-            try {
-                selection = keyboardInput.nextInt();
-            } catch (Exception e) {
+        while (true) {
+            selection = readInteger("Please make a selection: ");
+            if (selection < 1 || selection > max) {
                 System.out.println("Invalid input. Please enter a number between 1 and " + max + ".");
-                keyboardInput.next();
-                continue;
+            } else {
+                return selection;
             }
         }
-        return selection;
     }
 
     public void processInput(int selection) {
         try {
             switch (selection) {
-                case DEPOSIT_SELECTION:
+                case DEPOSIT_SELECTION ->
                     performDeposit();
-                    break;
-                case OPEN_ACCOUNT_SELECTION:
+                case OPEN_ACCOUNT_SELECTION ->
                     performOpenAccount();
-                    break;
-                case CHECK_BALANCE_SELECTION:
+                case CHECK_BALANCE_SELECTION ->
                     performCheckBalance();
-                    break;
-                case CLOSE_ACCOUNT_SELECTION:
+                case CLOSE_ACCOUNT_SELECTION ->
                     performCloseAccount();
-                    break;
-                case WITHDRAW_SELECTION:
+                case WITHDRAW_SELECTION ->
                     performWithdraw();
-                    break;
-                case TRANSFER_SELECTION:
+                case TRANSFER_SELECTION ->
                     performTransfer();
-                    break;
-                case SHOW_HISTORY_SELECTION:
+                case SHOW_HISTORY_SELECTION ->
                     performShowHistory();
-                    break;
+                case COLLECT_FEE_SELECTION ->
+                    performCollectFee();
+                case ADD_INTEREST_SELECTION ->
+                    performAddInterest();
+                case VIEW_ALL_BALANCES_SELECTION ->
+                    performViewAllBalances();
+                case NAME_ACCOUNT_SELECTION ->
+                    performNameAccount();
             }
         } catch (IllegalStateException e) {
             System.out.println(e.getMessage());
@@ -84,35 +130,37 @@ public class MainMenu {
     }
 
     public int selectAccountNumber() {
-        if (bank.getAccountNumbers().isEmpty()) {
+        Set<Integer> accountNumbers = bank.getAccountNumbers(currentUser);
+        if (accountNumbers.isEmpty()) {
             throw new IllegalStateException(
-                    "No accounts available. Open a new account first."
-            );
+                    "No accounts available. Open a new account first.");
         }
 
-        System.out.println("Your accounts: " + bank.getAccountNumbers());
-        int accountNumber = -1;
+        System.out.println("Your accounts:");
 
-        while (!bank.hasAccount(accountNumber)) {
-            System.out.print("Enter an account number: ");
-            accountNumber = keyboardInput.nextInt();
+        for (int accountNumber : accountNumbers) {
+            System.out.println(accountNumber + ". "
+                    + bank.getAccount(accountNumber).getName());
         }
 
-        return accountNumber;
+        while (true) {
+            int accountNumber = readInteger("Enter an account number: ");
+            if (accountNumbers.contains(accountNumber)) {
+                return accountNumber;
+            }
+            System.out.println("That account number does not exist. Please try again.");
+        }
     }
 
     public void performDeposit() {
         BankAccount account = bank.getAccount(selectAccountNumber());
-        double depositAmount = -1;
-        while (depositAmount < 0) {
-            System.out.print("How much would you like to deposit: ");
-            depositAmount = keyboardInput.nextDouble();
-        }
+        double depositAmount = readPositiveNumber("How much would you like to deposit: ");
         account.deposit(depositAmount);
+        System.out.printf("Deposited $%.2f%n", depositAmount);
     }
 
     public void performOpenAccount() {
-        int accountNumber = bank.openAccount();
+        int accountNumber = bank.openAccount(currentUser);
         System.out.println("Opened new account #" + accountNumber);
     }
 
@@ -135,11 +183,8 @@ public class MainMenu {
     public void performWithdraw() {
         int accountNumber = selectAccountNumber();
         BankAccount account = bank.getAccount(accountNumber);
-        double withdrawAmount = -1;
-        while (withdrawAmount < 0) {
-            System.out.print("How much would you like to withdraw: ");
-            withdrawAmount = keyboardInput.nextDouble();
-        }
+
+        double withdrawAmount = readPositiveNumber("How much would you like to withdraw: ");
         try {
             account.withdraw(withdrawAmount);
             System.out.println("Successfully withdrew $" + withdrawAmount + " from account #" + accountNumber);
@@ -151,10 +196,11 @@ public class MainMenu {
     public void performTransfer() {
         System.out.println("Transfer from:");
         int fromAccountNumber = selectAccountNumber();
+
         System.out.println("Transfer to:");
         int toAccountNumber = selectAccountNumber();
-        System.out.print("How much would you like to transfer: ");
-        double transferAmount = keyboardInput.nextDouble();
+
+        double transferAmount = readPositiveNumber("How much would you like to transfer: ");
         try {
             bank.transfer(fromAccountNumber, toAccountNumber, transferAmount);
             System.out.printf("Transferred $%.2f from account #%d to account #%d%n",
@@ -167,6 +213,7 @@ public class MainMenu {
     public void performShowHistory() {
         int accountNumber = selectAccountNumber();
         List<String> history = bank.getAccount(accountNumber).getTransactionHistory();
+
         System.out.println("Transaction history for account #" + accountNumber + ":");
         if (history.isEmpty()) {
             System.out.println("No transactions found.");
@@ -175,6 +222,62 @@ public class MainMenu {
 
         for (String transaction : history) {
             System.out.println(transaction);
+        }
+    }
+
+    public void performCollectFee() {
+        requireAdmin();
+        int accountNumber = selectAccountNumber();
+        double feeAmount = readPositiveNumber("Enter the fee amount to collect: ");
+        try {
+            bank.getAccount(accountNumber).collectFee(feeAmount);
+            System.out.printf("Collected $%.2f fee from account #%d%n", feeAmount, accountNumber);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Fee failed: " + e.getMessage());
+        }
+    }
+
+    public void performAddInterest() {
+        requireAdmin();
+        int accountNumber = selectAccountNumber();
+        double rate = readPositiveNumber("Enter the interest rate (%): ");
+        try {
+            bank.getAccount(accountNumber).addInterest(rate);
+            System.out.printf("Account #%d balance: $%.2f%n", accountNumber, bank.getBalance(accountNumber));
+        } catch (IllegalArgumentException e) {
+            System.out.println("Interest failed: " + e.getMessage());
+        }
+    }
+
+    public void performViewAllBalances() {
+        requireAdmin();
+        Map<Integer, Double> balances = bank.getAllAccountBalances();
+
+        if (balances.isEmpty()) {
+            System.out.println("No accounts available.");
+            return;
+        }
+
+        System.out.println("All accounts and balances:");
+
+        for (Map.Entry<Integer, Double> entry : balances.entrySet()) {
+            System.out.printf("Account #%d: $%.2f%n",
+                    entry.getKey(), entry.getValue());
+        }
+
+    }
+
+    public void performNameAccount() {
+        int accountNumber = selectAccountNumber();
+
+        String name = readLine("Enter a name for account #" + accountNumber + ": ");
+
+        try {
+            bank.getAccount(accountNumber).setName(name);
+            System.out.println("Account #" + accountNumber
+                    + " is now named " + bank.getAccount(accountNumber).getName());
+        } catch (IllegalArgumentException e) {
+            System.out.println("Could not name account: " + e.getMessage());
         }
     }
 
@@ -188,8 +291,7 @@ public class MainMenu {
     }
 
     public static void main(String[] args) {
-        MainMenu bankApp = new MainMenu();
-        bankApp.run();
+        new LoginMenu().run();
     }
 
 }

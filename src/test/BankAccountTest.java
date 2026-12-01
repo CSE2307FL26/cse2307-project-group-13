@@ -16,14 +16,14 @@ public class BankAccountTest {
 
     @Test
     public void testDeposit() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(50);
         assertEquals(50, testAccount.getBalance(), 0.01);
     }
 
     @Test
     public void testInvalidDeposit() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         try {
             testAccount.deposit(-50);
             fail();
@@ -34,7 +34,7 @@ public class BankAccountTest {
 
     @Test
     public void testWithdrawReducesBalance() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(100);
         testAccount.withdraw(50);
         assertEquals(50, testAccount.getBalance(), 0.01);
@@ -42,7 +42,7 @@ public class BankAccountTest {
 
     @Test
     public void testWithdrawFullBalance() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(100);
         testAccount.withdraw(100);
         assertEquals(0, testAccount.getBalance(), 0.01);
@@ -50,7 +50,7 @@ public class BankAccountTest {
 
     @Test
     public void testInvalidOverdraftWithdrawal() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(100);
         try {
             testAccount.withdraw(150);
@@ -61,7 +61,7 @@ public class BankAccountTest {
 
     @Test
     public void testInvalidNegativeWithdrawal() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(100);
         try {
             testAccount.withdraw(-50);
@@ -72,7 +72,7 @@ public class BankAccountTest {
 
     @Test
     public void testInvalidWithdrawZero() {
-        BankAccount testAccount = new BankAccount();
+        BankAccount testAccount = new BankAccount("testUser");
         testAccount.deposit(100);
         try {
             testAccount.withdraw(0);
@@ -83,7 +83,7 @@ public class BankAccountTest {
 
     @Test
     public void testTransactionHistoryInOrder() {
-        BankAccount account = new BankAccount();
+        BankAccount account = new BankAccount("testUser");
 
         account.deposit(50);
         account.withdraw(12.50);
@@ -94,7 +94,7 @@ public class BankAccountTest {
 
     @Test
     public void testRejectedWithdrawalNotInHistory() {
-        BankAccount account = new BankAccount();
+        BankAccount account = new BankAccount("testUser");
         account.deposit(50);
 
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(60));
@@ -104,11 +104,189 @@ public class BankAccountTest {
 
     @Test
     public void testRejectedDepositNotInHistory() {
-        BankAccount account = new BankAccount();
+        BankAccount account = new BankAccount("testUser");
 
         assertThrows(IllegalArgumentException.class, () -> account.deposit(-20));
 
         assertTrue(account.getTransactionHistory().isEmpty());
     }
 
+    @Test
+    public void testCollectFeeReducesBalance() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(100);
+        account.collectFee(15);
+        assertEquals(85, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCollectFeeInHistory() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(100);
+        account.collectFee(15);
+        assertEquals(List.of("Deposit: +$100.00", "Fee: -$15.00"), account.getTransactionHistory());
+    }
+
+    @Test
+    public void testFeeMoreThanBalance() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(10);
+        assertThrows(IllegalArgumentException.class, () -> account.collectFee(20));
+        assertEquals(10, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testNegativeFee() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(10);
+        assertThrows(IllegalArgumentException.class, () -> account.collectFee(-5));
+    }
+
+    @Test
+    public void testAddInterest() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(200);
+        account.addInterest(5);
+        assertEquals(210, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testAddInterestInHistory() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(200);
+        account.addInterest(5);
+        assertEquals(List.of("Deposit: +$200.00", "Interest: +$10.00"), account.getTransactionHistory());
+    }
+
+    @Test
+    public void testAddInterestToEmptyAccount() {
+        BankAccount account = new BankAccount("testUser");
+        account.addInterest(5);
+        assertEquals(0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testNegativeInterestRate() {
+        BankAccount account = new BankAccount("testUser");
+        account.deposit(200);
+        assertThrows(IllegalArgumentException.class, () -> account.addInterest(-5));
+        assertEquals(200, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testAccountStartsUnnamed() {
+        BankAccount account = new BankAccount("testUser");
+
+        assertEquals("Unnamed", account.getName());
+    }
+
+    @Test
+    public void testCanNameAccount() {
+        BankAccount account = new BankAccount("testUser");
+
+        account.setName("Savings");
+
+        assertEquals("Savings", account.getName());
+    }
+
+    @Test
+    public void testDifferentAccountsHaveDifferentNames() {
+        BankAccount account1 = new BankAccount("testUser");
+        BankAccount account2 = new BankAccount("testUser");
+
+        account1.setName("Checking");
+        account2.setName("Savings");
+
+        assertEquals("Checking", account1.getName());
+        assertEquals("Savings", account2.getName());
+    }
+
+    @Test
+    public void testCannotUseBlankAccountName() {
+        BankAccount account = new BankAccount("testUser");
+
+        try {
+            account.setName("   ");
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals("Unnamed", account.getName());
+    }
+
+    @Test
+    public void testRejectsNonPositiveAmounts() {
+        BankAccount account = new BankAccount("testUser");
+
+        try {
+            account.deposit(0);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(-10);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testRejectsNonFiniteAmounts() {
+        BankAccount account = new BankAccount("testUser");
+
+        try {
+            account.deposit(Double.NaN);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(Double.POSITIVE_INFINITY);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(Double.NEGATIVE_INFINITY);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testAccountRequiresAnOwner() {
+        try {
+            new BankAccount(null);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // Expected: account owner is required.
+        }
+
+        try {
+            new BankAccount("");
+            fail();
+        } catch (IllegalArgumentException e) {
+            // Expected: account owner is required.
+        }
+
+        try {
+            new BankAccount("     ");
+            fail();
+        } catch (IllegalArgumentException e) {
+            // Expected: account owner is required.
+        }
+    }
 }
