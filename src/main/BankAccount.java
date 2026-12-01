@@ -47,6 +47,17 @@ public class BankAccount {
         transactionHistory.add(String.format("Fee: -$%.2f", amount));
     }
 
+    // rate is a percent, so 5 means 5%
+    public void addInterest(double rate) {
+        if (rate <= 0) {
+            throw new IllegalArgumentException("Interest rate must be positive.");
+        }
+
+        double interest = balance * rate / 100;
+        balance += interest;
+        transactionHistory.add(String.format("Interest: +$%.2f", interest));
+    }
+
     public List<String> getTransactionHistory() {
         return transactionHistory;
     }

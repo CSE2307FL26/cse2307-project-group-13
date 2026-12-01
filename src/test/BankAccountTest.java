@@ -142,4 +142,35 @@ public class BankAccountTest {
         assertThrows(IllegalArgumentException.class, () -> account.collectFee(-5));
     }
 
+    @Test
+    public void testAddInterest() {
+        BankAccount account = new BankAccount();
+        account.deposit(200);
+        account.addInterest(5);
+        assertEquals(210, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testAddInterestInHistory() {
+        BankAccount account = new BankAccount();
+        account.deposit(200);
+        account.addInterest(5);
+        assertEquals(List.of("Deposit: +$200.00", "Interest: +$10.00"), account.getTransactionHistory());
+    }
+
+    @Test
+    public void testAddInterestToEmptyAccount() {
+        BankAccount account = new BankAccount();
+        account.addInterest(5);
+        assertEquals(0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testNegativeInterestRate() {
+        BankAccount account = new BankAccount();
+        account.deposit(200);
+        assertThrows(IllegalArgumentException.class, () -> account.addInterest(-5));
+        assertEquals(200, account.getBalance(), 0.01);
+    }
+
 }
