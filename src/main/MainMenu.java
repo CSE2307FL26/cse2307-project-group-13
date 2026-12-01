@@ -1,6 +1,7 @@
 package main;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 public class MainMenu {
@@ -14,9 +15,10 @@ public class MainMenu {
     private static final int SHOW_HISTORY_SELECTION = 7;
     private static final int COLLECT_FEE_SELECTION = 8;
     private static final int ADD_INTEREST_SELECTION = 9;
-    private static final int NAME_ACCOUNT_SELECTION = 10;
-    private static final int EXIT_SELECTION = 11;
-    private static final int MAX_SELECTION = 11;
+    private static final int VIEW_ALL_BALANCES_SELECTION = 10;
+    private static final int NAME_ACCOUNT_SELECTION = 11;
+    private static final int EXIT_SELECTION = 12;
+    private static final int MAX_SELECTION = 12;
 
     private Bank bank;
     private Scanner keyboardInput;
@@ -39,6 +41,7 @@ public class MainMenu {
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
         System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
         System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
+        System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
         System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
         System.out.println(EXIT_SELECTION + ". Exit the app");
 
@@ -88,6 +91,9 @@ public class MainMenu {
                     break;
                 case ADD_INTEREST_SELECTION:
                     performAddInterest();
+                    break;
+		case VIEW_ALL_BALANCES_SELECTION:
+		    performViewAllBalances();
                     break;
                 case NAME_ACCOUNT_SELECTION:
 		    performNameAccount();
@@ -220,6 +226,22 @@ public class MainMenu {
         } catch (IllegalArgumentException e) {
             System.out.println("Interest failed: " + e.getMessage());
         }
+}
+    public void performViewAllBalances() {
+        Map<Integer, Double> balances = bank.getAllAccountBalances();
+
+        if (balances.isEmpty()) {
+            System.out.println("No accounts available.");
+            return;
+        }
+
+        System.out.println("All accounts and balances:");
+
+        for (Map.Entry<Integer, Double> entry : balances.entrySet()) {
+            System.out.printf("Account #%d: $%.2f%n",
+                    entry.getKey(), entry.getValue());
+        }
+
     }
 
 

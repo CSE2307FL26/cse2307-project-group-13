@@ -63,4 +63,14 @@ public class Bank {
         toAccount.deposit(amount);
     }
 
+    public Map<Integer, Double> getAllAccountBalances() {
+        Map<Integer, Double> balances = new LinkedHashMap<>();
+
+        for (int accountNumber : accounts.keySet()) {
+            balances.put(accountNumber, accounts.get(accountNumber).getBalance());
+        }
+
+        return balances;
+    }
+
 }

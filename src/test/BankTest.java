@@ -189,4 +189,26 @@ public class BankTest {
         assertEquals(50, testBank.getBalance(fromAccount), 0.01);
     }
 
+    @Test
+    public void testGetAllAccountBalances() {
+        Bank testBank = new Bank();
+
+        int account1 = testBank.openAccount();
+        int account2 = testBank.openAccount();
+
+        testBank.getAccount(account1).deposit(100);
+        testBank.getAccount(account2).deposit(50);
+
+        assertEquals(2, testBank.getAllAccountBalances().size());
+        assertEquals(100, testBank.getAllAccountBalances().get(account1), 0.01);
+        assertEquals(50, testBank.getAllAccountBalances().get(account2), 0.01);
+    }
+
+    @Test
+    public void testGetAllAccountBalancesEmpty() {
+        Bank testBank = new Bank();
+
+        assertTrue(testBank.getAllAccountBalances().isEmpty());
+    }
+
 }
