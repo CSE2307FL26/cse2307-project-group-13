@@ -6,10 +6,12 @@ import java.util.List;
 public class BankAccount {
 
     private double balance;
+    private String name;
     private final List<String> transactionHistory;
 
     public BankAccount() {
         this.balance = 0;
+        this.name = "Unnamed";
         transactionHistory = new ArrayList<>();
     }
 
@@ -61,4 +63,19 @@ public class BankAccount {
     public List<String> getTransactionHistory() {
         return transactionHistory;
     }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Account name cannot be empty."
+            );
+        }
+
+        this.name = name.trim();
+    }
+
 }

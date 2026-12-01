@@ -173,4 +173,46 @@ public class BankAccountTest {
         assertEquals(200, account.getBalance(), 0.01);
     }
 
+    @Test
+    public void testAccountStartsUnnamed() {
+        BankAccount account = new BankAccount();
+
+        assertEquals("Unnamed", account.getName());
+    }
+
+    @Test
+    public void testCanNameAccount() {
+        BankAccount account = new BankAccount();
+
+        account.setName("Savings");
+
+        assertEquals("Savings", account.getName());
+    }
+
+    @Test
+    public void testDifferentAccountsHaveDifferentNames() {
+        BankAccount account1 = new BankAccount();
+        BankAccount account2 = new BankAccount();
+
+        account1.setName("Checking");
+        account2.setName("Savings");
+
+        assertEquals("Checking", account1.getName());
+        assertEquals("Savings", account2.getName());
+    }
+
+    @Test
+    public void testCannotUseBlankAccountName() {
+        BankAccount account = new BankAccount();
+
+        try {
+            account.setName("   ");
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals("Unnamed", account.getName());
+    }
+
 }
