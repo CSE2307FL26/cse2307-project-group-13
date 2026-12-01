@@ -12,8 +12,9 @@ public class MainMenu {
     private static final int WITHDRAW_SELECTION = 5;
     private static final int TRANSFER_SELECTION = 6;
     private static final int SHOW_HISTORY_SELECTION = 7;
-    private static final int EXIT_SELECTION = 8;
-    private static final int MAX_SELECTION = 8;
+    private static final int COLLECT_FEE_SELECTION = 8;
+    private static final int EXIT_SELECTION = 9;
+    private static final int MAX_SELECTION = 9;
 
     private Bank bank;
     private Scanner keyboardInput;
@@ -34,6 +35,7 @@ public class MainMenu {
         System.out.println(WITHDRAW_SELECTION + ". Withdraw funds");
         System.out.println(TRANSFER_SELECTION + ". Transfer between accounts");
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
+        System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
         System.out.println(EXIT_SELECTION + ". Exit the app");
 
     }
@@ -76,6 +78,9 @@ public class MainMenu {
                     break;
                 case SHOW_HISTORY_SELECTION:
                     performShowHistory();
+                    break;
+                case COLLECT_FEE_SELECTION:
+                    performCollectFee();
                     break;
             }
         } catch (IllegalStateException e) {
@@ -175,6 +180,18 @@ public class MainMenu {
 
         for (String transaction : history) {
             System.out.println(transaction);
+        }
+    }
+
+    public void performCollectFee() {
+        int accountNumber = selectAccountNumber();
+        System.out.print("Fee amount: ");
+        double feeAmount = keyboardInput.nextDouble();
+        try {
+            bank.getAccount(accountNumber).collectFee(feeAmount);
+            System.out.printf("Collected $%.2f fee from account #%d%n", feeAmount, accountNumber);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Fee failed: " + e.getMessage());
         }
     }
 

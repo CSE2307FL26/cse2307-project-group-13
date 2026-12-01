@@ -111,4 +111,35 @@ public class BankAccountTest {
         assertTrue(account.getTransactionHistory().isEmpty());
     }
 
+    @Test
+    public void testCollectFeeReducesBalance() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.collectFee(15);
+        assertEquals(85, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCollectFeeInHistory() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.collectFee(15);
+        assertEquals(List.of("Deposit: +$100.00", "Fee: -$15.00"), account.getTransactionHistory());
+    }
+
+    @Test
+    public void testFeeMoreThanBalance() {
+        BankAccount account = new BankAccount();
+        account.deposit(10);
+        assertThrows(IllegalArgumentException.class, () -> account.collectFee(20));
+        assertEquals(10, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testNegativeFee() {
+        BankAccount account = new BankAccount();
+        account.deposit(10);
+        assertThrows(IllegalArgumentException.class, () -> account.collectFee(-5));
+    }
+
 }

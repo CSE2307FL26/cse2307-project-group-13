@@ -38,6 +38,15 @@ public class BankAccount {
         transactionHistory.add(String.format("Withdrawal: -$%.2f", amount));
     }
 
+    public void collectFee(double amount) {
+        if (amount <= 0 || amount > balance) {
+            throw new IllegalArgumentException("Fee must be positive and no more than the balance.");
+        }
+
+        balance -= amount;
+        transactionHistory.add(String.format("Fee: -$%.2f", amount));
+    }
+
     public List<String> getTransactionHistory() {
         return transactionHistory;
     }
