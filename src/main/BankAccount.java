@@ -15,13 +15,17 @@ public class BankAccount {
         transactionHistory = new ArrayList<>();
     }
 
-    public void deposit(double amount) {
-        if (amount > 0) {
-            this.balance += amount;
-            transactionHistory.add(String.format("Deposit: +$%.2f", amount));
-        } else {
-            throw new IllegalArgumentException();
+    // Helper method to validate that the amount is positive and finite
+    private void validatePositiveAmount(double amount, String errorMessage) {
+        if (amount <= 0 || !Double.isFinite(amount)) {
+            throw new IllegalArgumentException(errorMessage);
         }
+    }
+
+    public void deposit(double amount) {
+        validatePositiveAmount(amount, "Deposit amount must be positive.");
+        this.balance += amount;
+        transactionHistory.add(String.format("Deposit: +$%.2f", amount));
     }
 
     public double getBalance() {
@@ -29,9 +33,7 @@ public class BankAccount {
     }
 
     public void withdraw(double amount) {
-        if (amount <= 0 || !Double.isFinite(amount)) {
-            throw new IllegalArgumentException("Enter a positive withdrawal amount.");
-        }
+        validatePositiveAmount(amount, "Enter a positive withdrawal amount.");
         if (amount > balance) {
             throw new IllegalArgumentException("Insufficient funds.");
         }
@@ -41,8 +43,9 @@ public class BankAccount {
     }
 
     public void collectFee(double amount) {
-        if (amount <= 0 || amount > balance) {
-            throw new IllegalArgumentException("Fee must be positive and no more than the balance.");
+        validatePositiveAmount(amount, "Fee must be positive.");
+        if (amount > balance) {
+            throw new IllegalArgumentException("Fee cannot exceed the balance.");
         }
 
         balance -= amount;
@@ -51,9 +54,7 @@ public class BankAccount {
 
     // rate is a percent, so 5 means 5%
     public void addInterest(double rate) {
-        if (rate <= 0) {
-            throw new IllegalArgumentException("Interest rate must be positive.");
-        }
+        validatePositiveAmount(rate, "Interest rate must be positive.");
 
         double interest = balance * rate / 100;
         balance += interest;

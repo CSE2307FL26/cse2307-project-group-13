@@ -27,7 +27,7 @@ public class Bank {
 
     public BankAccount getAccount(int accountNumber) {
         if(!hasAccount(accountNumber)) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("Account number " + accountNumber + " does not exist.");
         }
         return accounts.get(accountNumber);
     }

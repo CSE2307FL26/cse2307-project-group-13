@@ -215,4 +215,55 @@ public class BankAccountTest {
         assertEquals("Unnamed", account.getName());
     }
 
+    @Test
+    public void testRejectsNonPositiveAmounts() {
+        BankAccount account = new BankAccount();
+
+        try {
+            account.deposit(0);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(-10);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testRejectsNonFiniteAmounts() {
+        BankAccount account = new BankAccount();
+
+        try {
+            account.deposit(Double.NaN);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(Double.POSITIVE_INFINITY);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        try {
+            account.deposit(Double.NEGATIVE_INFINITY);
+            fail();
+        } catch (IllegalArgumentException e) {
+            // test passes
+        }
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
 }
