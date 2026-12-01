@@ -6,22 +6,45 @@ import java.util.List;
 public class BankAccount {
 
     private double balance;
-    private String name;
+    private String ownerUsername;
+    private String name; // Account name
     private final List<String> transactionHistory;
 
-    public BankAccount() {
+    public BankAccount(String ownerUsername) {
+        if (ownerUsername == null || ownerUsername.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "An account must have an owner.");
+        }
+
+        this.ownerUsername = ownerUsername.trim();
         this.balance = 0;
         this.name = "Unnamed";
-        transactionHistory = new ArrayList<>();
+        this.transactionHistory = new ArrayList<>();
+    }
+
+    public BankAccount(String ownerUsername, String name, double balance, List<String> history) {
+        this(ownerUsername);
+
+        if (!Double.isFinite(balance) || balance < 0 || history == null) {
+            throw new IllegalArgumentException("Invalid saved account.");
+        }
+
+        this.name = name;
+        this.balance = balance;
+        this.transactionHistory.addAll(history);
+    }
+
+    // Helper method to validate that the amount is positive and finite
+    private void validatePositiveAmount(double amount, String errorMessage) {
+        if (amount <= 0 || !Double.isFinite(amount)) {
+            throw new IllegalArgumentException(errorMessage);
+        }
     }
 
     public void deposit(double amount) {
-        if (amount > 0) {
-            this.balance += amount;
-            transactionHistory.add(String.format("Deposit: +$%.2f", amount));
-        } else {
-            throw new IllegalArgumentException();
-        }
+        validatePositiveAmount(amount, "Deposit amount must be positive.");
+        this.balance += amount;
+        transactionHistory.add(String.format("Deposit: +$%.2f", amount));
     }
 
     public double getBalance() {
@@ -29,9 +52,7 @@ public class BankAccount {
     }
 
     public void withdraw(double amount) {
-        if (amount <= 0 || !Double.isFinite(amount)) {
-            throw new IllegalArgumentException("Enter a positive withdrawal amount.");
-        }
+        validatePositiveAmount(amount, "Enter a positive withdrawal amount.");
         if (amount > balance) {
             throw new IllegalArgumentException("Insufficient funds.");
         }
@@ -41,8 +62,9 @@ public class BankAccount {
     }
 
     public void collectFee(double amount) {
-        if (amount <= 0 || amount > balance) {
-            throw new IllegalArgumentException("Fee must be positive and no more than the balance.");
+        validatePositiveAmount(amount, "Fee must be positive.");
+        if (amount > balance) {
+            throw new IllegalArgumentException("Fee cannot exceed the balance.");
         }
 
         balance -= amount;
@@ -51,9 +73,7 @@ public class BankAccount {
 
     // rate is a percent, so 5 means 5%
     public void addInterest(double rate) {
-        if (rate <= 0) {
-            throw new IllegalArgumentException("Interest rate must be positive.");
-        }
+        validatePositiveAmount(rate, "Interest rate must be positive.");
 
         double interest = balance * rate / 100;
         balance += interest;
@@ -68,10 +88,14 @@ public class BankAccount {
         return name;
     }
 
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
     public void setName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException(
-                "Account name cannot be empty."
+                    "Account name cannot be empty."
             );
         }
 

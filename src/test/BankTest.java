@@ -1,6 +1,7 @@
 package test;
 
 import main.Bank;
+import main.User;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -11,39 +12,37 @@ import org.junit.jupiter.api.Test;
 
 public class BankTest {
 
+    private Bank testBank = new Bank();
+    private User testUser = new User("testUser", "testPassword", false);
+
     @Test
     public void testOpenAccountGivesNewNumbers() {
-        Bank testBank = new Bank();
-        assertEquals(1, testBank.openAccount());
-        assertEquals(2, testBank.openAccount());
+        assertEquals(1, testBank.openAccount(testUser));
+        assertEquals(2, testBank.openAccount(testUser));
     }
 
     @Test
     public void testOpenAccountStartsEmpty() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
         assertEquals(0, testBank.getAccount(accountNumber).getBalance(), 0.01);
     }
 
     @Test
     public void testOpenAccountAddsToAccountList() {
-        Bank testBank = new Bank();
-        testBank.openAccount();
-        testBank.openAccount();
-        assertEquals(2, testBank.getAccountNumbers().size());
+        testBank.openAccount(testUser);
+        testBank.openAccount(testUser);
+        assertEquals(2, testBank.getAccountNumbers(testUser).size());
     }
 
     @Test
     public void testHasAccount() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
         assertTrue(testBank.hasAccount(accountNumber));
         assertFalse(testBank.hasAccount(accountNumber + 1));
     }
 
     @Test
     public void testGetInvalidAccount() {
-        Bank testBank = new Bank();
         try {
             testBank.getAccount(5);
             fail();
@@ -54,9 +53,8 @@ public class BankTest {
 
     @Test
     public void testBalanceOfEachAccount() {
-        Bank testBank = new Bank();
-        int firstAccount = testBank.openAccount();
-        int secondAccount = testBank.openAccount();
+        int firstAccount = testBank.openAccount(testUser);
+        int secondAccount = testBank.openAccount(testUser);
         testBank.getAccount(firstAccount).deposit(50);
         testBank.getAccount(secondAccount).deposit(20);
         assertEquals(50, testBank.getBalance(firstAccount), 0.01);
@@ -65,14 +63,12 @@ public class BankTest {
 
     @Test
     public void testBalanceOfNewAccount() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
         assertEquals(0, testBank.getBalance(accountNumber), 0.01);
     }
 
     @Test
     public void testBalanceOfInvalidAccount() {
-        Bank testBank = new Bank();
         try {
             testBank.getBalance(5);
             fail();
@@ -80,21 +76,20 @@ public class BankTest {
             //do nothing, test passes
         }
     }
-@Test
+
+    @Test
     public void testCloseEmptyAccount() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
 
         testBank.closeAccount(accountNumber);
 
         assertFalse(testBank.hasAccount(accountNumber));
-        assertEquals(0, testBank.getAccountNumbers().size());
+        assertEquals(0, testBank.getAccountNumbers(testUser).size());
     }
 
-@Test
+    @Test
     public void testCannotCloseAccountWithMoney() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
 
         testBank.getAccount(accountNumber).deposit(100);
 
@@ -109,10 +104,8 @@ public class BankTest {
         assertEquals(100, testBank.getAccount(accountNumber).getBalance(), 0.01);
     }
 
-@Test
+    @Test
     public void testCannotCloseInvalidAccount() {
-        Bank testBank = new Bank();
-
         try {
             testBank.closeAccount(99);
             fail();
@@ -123,9 +116,8 @@ public class BankTest {
 
     @Test
     public void testTransfer() {
-        Bank testBank = new Bank();
-        int fromAccount = testBank.openAccount();
-        int toAccount = testBank.openAccount();
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(testUser);
         testBank.getAccount(fromAccount).deposit(100);
         testBank.transfer(fromAccount, toAccount, 40);
         assertEquals(60, testBank.getBalance(fromAccount), 0.01);
@@ -134,9 +126,8 @@ public class BankTest {
 
     @Test
     public void testTransferMoreThanBalance() {
-        Bank testBank = new Bank();
-        int fromAccount = testBank.openAccount();
-        int toAccount = testBank.openAccount();
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(testUser);
         testBank.getAccount(fromAccount).deposit(50);
         try {
             testBank.transfer(fromAccount, toAccount, 80);
@@ -150,9 +141,8 @@ public class BankTest {
 
     @Test
     public void testTransferNegativeAmount() {
-        Bank testBank = new Bank();
-        int fromAccount = testBank.openAccount();
-        int toAccount = testBank.openAccount();
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(testUser);
         testBank.getAccount(fromAccount).deposit(50);
         try {
             testBank.transfer(fromAccount, toAccount, -20);
@@ -164,8 +154,7 @@ public class BankTest {
 
     @Test
     public void testTransferToSameAccount() {
-        Bank testBank = new Bank();
-        int accountNumber = testBank.openAccount();
+        int accountNumber = testBank.openAccount(testUser);
         testBank.getAccount(accountNumber).deposit(50);
         try {
             testBank.transfer(accountNumber, accountNumber, 20);
@@ -177,8 +166,7 @@ public class BankTest {
 
     @Test
     public void testTransferToInvalidAccount() {
-        Bank testBank = new Bank();
-        int fromAccount = testBank.openAccount();
+        int fromAccount = testBank.openAccount(testUser);
         testBank.getAccount(fromAccount).deposit(50);
         try {
             testBank.transfer(fromAccount, 99, 20);
@@ -191,10 +179,8 @@ public class BankTest {
 
     @Test
     public void testGetAllAccountBalances() {
-        Bank testBank = new Bank();
-
-        int account1 = testBank.openAccount();
-        int account2 = testBank.openAccount();
+        int account1 = testBank.openAccount(testUser);
+        int account2 = testBank.openAccount(testUser);
 
         testBank.getAccount(account1).deposit(100);
         testBank.getAccount(account2).deposit(50);
@@ -206,9 +192,45 @@ public class BankTest {
 
     @Test
     public void testGetAllAccountBalancesEmpty() {
-        Bank testBank = new Bank();
-
         assertTrue(testBank.getAllAccountBalances().isEmpty());
+    }
+
+    @Test
+    public void testCustomerSeesOnlyTheirOwnAccounts() {
+        Bank bank = new Bank();
+        User customer1 = new User("testUser1", "password1", false);
+        User customer2 = new User("testUser2", "password2", false);
+
+        int account1 = bank.openAccount(customer1);
+        int account2 = bank.openAccount(customer1);
+        int account3 = bank.openAccount(customer2);
+
+        assertEquals("testUser1", bank.getAccount(account1).getOwnerUsername());
+
+        assertEquals(2, bank.getAccountNumbers(customer1).size());
+        assertTrue(bank.getAccountNumbers(customer1).contains(account1));
+        assertTrue(bank.getAccountNumbers(customer1).contains(account2));
+        assertFalse(bank.getAccountNumbers(customer1).contains(account3));
+
+        assertEquals(1, bank.getAccountNumbers(customer2).size());
+        assertTrue(bank.getAccountNumbers(customer2).contains(account3));
+        assertFalse(bank.getAccountNumbers(customer2).contains(account1));
+    }
+
+    @Test
+    public void testAdminSeesEveryAccount() {
+        Bank bank = new Bank();
+        User customer = new User("customer", "password", false);
+        User admin = new User("admin", "adminPassword", true);
+
+        int customerAccount = bank.openAccount(customer);
+        int adminAccount = bank.openAccount(admin);
+
+        assertEquals("admin", bank.getAccount(adminAccount).getOwnerUsername());
+
+        assertEquals(2, bank.getAccountNumbers(admin).size());
+        assertTrue(bank.getAccountNumbers(admin).contains(customerAccount));
+        assertTrue(bank.getAccountNumbers(admin).contains(adminAccount));
     }
 
 }
