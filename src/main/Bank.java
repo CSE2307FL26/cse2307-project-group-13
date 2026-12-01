@@ -15,6 +15,17 @@ public class Bank {
         this.nextAccountNumber = 1;
     }
 
+    public Bank(Map<Integer, BankAccount> savedAccounts, int nextNumber) {
+        this();
+
+        if (savedAccounts == null || nextNumber < 1) {
+            throw new IllegalArgumentException("Invalid saved bank.");
+        }
+
+        this.accounts = new LinkedHashMap<>(savedAccounts);
+        this.nextAccountNumber = nextNumber;
+    }
+
     public int openAccount(User user) {
         int accountNumber = nextAccountNumber;
         accounts.put(accountNumber, new BankAccount(user.getUsername()));
@@ -53,6 +64,10 @@ public class Bank {
         return visibleAccounts;
     }
 
+    public Map<Integer, BankAccount> getAccounts() {
+        return accounts;
+    }
+
     public void closeAccount(int accountNumber) {
         BankAccount account = getAccount(accountNumber);
 
@@ -84,6 +99,10 @@ public class Bank {
         }
 
         return balances;
+    }
+
+    public int getNextAccountNumber() {
+        return nextAccountNumber;
     }
 
 }

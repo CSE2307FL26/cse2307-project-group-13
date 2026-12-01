@@ -10,7 +10,7 @@ public class User {
 
     private final String username;
     private final boolean isAdmin;
-    private final byte[] salt = new byte[16];
+    private final byte[] salt;
     private final int hashIterations = 100000;
     private final int hashKeyLength = 256; // in bits
     private final byte[] passwordHash;
@@ -29,8 +29,16 @@ public class User {
         this.username = username.trim();
         this.isAdmin = isAdmin;
 
+        this.salt = new byte[16];
         new SecureRandom().nextBytes(salt);
         passwordHash = hashPassword(password);
+    }
+
+    public User(String username, boolean isAdmin, byte[] savedHash, byte[] savedSalt) {
+        this.username = username.trim();
+        this.isAdmin = isAdmin;
+        this.passwordHash = savedHash.clone();
+        this.salt = savedSalt.clone();
     }
 
     private byte[] hashPassword(String password) {
@@ -59,5 +67,13 @@ public class User {
 
     public boolean isAdmin() {
         return isAdmin;
+    }
+
+    public byte[] getPasswordHash() {
+        return passwordHash.clone();
+    }
+
+    public byte[] getSalt() {
+        return salt.clone();
     }
 }

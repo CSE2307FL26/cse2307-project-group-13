@@ -1,5 +1,7 @@
 package main;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
@@ -13,15 +15,33 @@ public class LoginMenu {
     private static final int LOGIN_SELECTION = 2;
     private static final int EXIT_SELECTION = 3;
     private static final int MAX_SELECTION = EXIT_SELECTION;
+    private static final Path DATA_FILE = Path.of("bank-data.txt");
+    private final BankStorage storage;
 
     public LoginMenu() {
-        this.bank = new Bank();
-        this.users = new HashMap<>();
-        this.keyboardInput = new Scanner(System.in);
+        BankStorage loaded;
 
-        User adminUser = new User("admin", "admin123", true);
-        users.put(adminUser.getUsername(), adminUser);
-        bank.openAccount(adminUser);
+        try {
+            loaded = BankStorage.load(DATA_FILE);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load bank-data.txt.", e);
+        }
+
+        if (loaded == null) {
+            Bank newBank = new Bank();
+            Map<String, User> newUsers = new HashMap<>();
+
+            User admin = new User("admin", "admin123", true);
+            newUsers.put(admin.getUsername(), admin);
+            newBank.openAccount(admin);
+
+            loaded = new BankStorage(newBank, newUsers);
+        }
+
+        this.storage = loaded;
+        this.bank = storage.getBank();
+        this.users = storage.getUsers();
+        this.keyboardInput = new Scanner(System.in);
     }
 
     private String readLine(String prompt) {
@@ -48,12 +68,19 @@ public class LoginMenu {
             int selection = readInteger("Please make a selection: ");
 
             switch (selection) {
-                case REGISTER_SELECTION -> performRegister();
-                case LOGIN_SELECTION -> performLogin();
+                case REGISTER_SELECTION ->
+                    performRegister();
+                case LOGIN_SELECTION ->
+                    performLogin();
                 case EXIT_SELECTION -> {
-                    return;
+                    if (saveData()) {
+                        return;
+                    } else {
+                        System.out.println("Please retry saving the data before exiting. Could not save data.");
+                    }
                 }
-                default -> System.out.println("Invalid input. Please enter a number between 1 and " + MAX_SELECTION + ".");
+                default ->
+                    System.out.println("Invalid input. Please enter a number between 1 and " + MAX_SELECTION + ".");
             }
         }
     }
@@ -73,7 +100,12 @@ public class LoginMenu {
             bank.openAccount(user);
             users.put(user.getUsername(), user);
 
-            System.out.println("Registration successful. You can now log in.");
+            if (saveData()) {
+                System.out.println(
+                        "Registration successful. You can now log in.");
+            } else {
+                System.out.println("Registration is available this run, but there was an error saving the data.");
+            }
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
@@ -94,6 +126,18 @@ public class LoginMenu {
 
         new MainMenu(bank, user, keyboardInput).run();
 
+        saveData(); // Save data after user logs out
+
         System.out.println("You have logged out.");
+    }
+
+    private boolean saveData() {
+        try {
+            storage.save(DATA_FILE);
+            return true;
+        } catch (IOException e) {
+            System.out.println("Could not save data: " + e.getMessage());
+            return false;
+        }
     }
 }

@@ -22,6 +22,18 @@ public class BankAccount {
         this.transactionHistory = new ArrayList<>();
     }
 
+    public BankAccount(String ownerUsername, String name, double balance, List<String> history) {
+        this(ownerUsername);
+
+        if (!Double.isFinite(balance) || balance < 0 || history == null) {
+            throw new IllegalArgumentException("Invalid saved account.");
+        }
+
+        this.name = name;
+        this.balance = balance;
+        this.transactionHistory.addAll(history);
+    }
+
     // Helper method to validate that the amount is positive and finite
     private void validatePositiveAmount(double amount, String errorMessage) {
         if (amount <= 0 || !Double.isFinite(amount)) {
