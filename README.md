@@ -21,6 +21,12 @@
 11. A bank customer should be able to log in with a username and password.
 12. A bank customer should be able to have their accounts saved to a file so they are still there the next time the app runs.
 13. A bank customer should be able to give each of their accounts a name.
+14. A bank customer should be able to transfer money to another customer's account.
+15. A bank customer should be able to change their password.
+16. A bank customer should be able to set a daily withdrawal limit on an account.
+17. A bank customer should be able to see the date of each transaction in their history.
+18. A bank administrator should be able to freeze an account.
+19. A bank administrator should be able to see the total amount of money in the bank.
 
 
 ## What user stories were completed this iteration?
@@ -34,6 +40,12 @@
 
 ## What user stories do you intend to complete next iteration?
 
+* A bank customer should be able to transfer money to another customer's account.
+* A bank customer should be able to change their password.
+* A bank customer should be able to set a daily withdrawal limit on an account.
+* A bank customer should be able to see the date of each transaction in their history.
+* A bank administrator should be able to freeze an account.
+* A bank administrator should be able to see the total amount of money in the bank.
 
 ## Is there anything that you implemented but doesn't currently work?
 * Extremely large deposits can overflow the balance.
