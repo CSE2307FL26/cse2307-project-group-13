@@ -14,8 +14,9 @@ public class MainMenu {
     private static final int SHOW_HISTORY_SELECTION = 7;
     private static final int COLLECT_FEE_SELECTION = 8;
     private static final int ADD_INTEREST_SELECTION = 9;
-    private static final int EXIT_SELECTION = 10;
-    private static final int MAX_SELECTION = 10;
+    private static final int NAME_ACCOUNT_SELECTION = 10;
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
 
     private Bank bank;
     private Scanner keyboardInput;
@@ -38,6 +39,7 @@ public class MainMenu {
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
         System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
         System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
+        System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
         System.out.println(EXIT_SELECTION + ". Exit the app");
 
     }
@@ -87,6 +89,9 @@ public class MainMenu {
                 case ADD_INTEREST_SELECTION:
                     performAddInterest();
                     break;
+                case NAME_ACCOUNT_SELECTION:
+		    performNameAccount();
+		    break;
             }
         } catch (IllegalStateException e) {
             System.out.println(e.getMessage());
@@ -100,8 +105,13 @@ public class MainMenu {
             );
         }
 
-        System.out.println("Your accounts: " + bank.getAccountNumbers());
-        int accountNumber = -1;
+	System.out.println("Your accounts:");
+	for (int accountNumber : bank.getAccountNumbers()) {
+            System.out.println(accountNumber + ". "
+                + bank.getAccount(accountNumber).getName());
+	}
+
+	int accountNumber = -1;
 
         while (!bank.hasAccount(accountNumber)) {
             System.out.print("Enter an account number: ");
@@ -209,6 +219,24 @@ public class MainMenu {
             System.out.printf("Account #%d balance: $%.2f%n", accountNumber, bank.getBalance(accountNumber));
         } catch (IllegalArgumentException e) {
             System.out.println("Interest failed: " + e.getMessage());
+        }
+    }
+
+
+    public void performNameAccount() {
+        int accountNumber = selectAccountNumber();
+
+        keyboardInput.nextLine();
+
+        System.out.print("Enter a name for account #" + accountNumber + ": ");
+        String name = keyboardInput.nextLine();
+
+        try {
+            bank.getAccount(accountNumber).setName(name);
+            System.out.println("Account #" + accountNumber
+                + " is now named " + bank.getAccount(accountNumber).getName());
+        } catch (IllegalArgumentException e) {
+            System.out.println("Could not name account: " + e.getMessage());
         }
     }
 
