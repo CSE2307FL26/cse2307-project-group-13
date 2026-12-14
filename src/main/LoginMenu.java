@@ -73,8 +73,7 @@ public class LoginMenu {
         }
 
         System.out.println("Welcome, " + user.getUsername() + "!");
-        new MainMenu(bank, user, input).run();
-        storage.trySave();
+        new MainMenu(storage, user, input).run();
         System.out.println("You have logged out.");
     }
 

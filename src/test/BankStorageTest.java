@@ -102,6 +102,21 @@ public class BankStorageTest {
     }
 
     @Test
+    public void testClosedAccountStaysClosedAfterReloading() throws IOException {
+        Path file = createTestFile();
+
+        int accountNumber = bank.openAccount(user);
+        bank.closeAccount(accountNumber);
+        storage.save(file);
+
+        BankStorage loaded = BankStorage.load(file);
+        assertNotNull(loaded);
+
+        assertFalse(loaded.getBank().hasAccount(accountNumber));
+        assertFalse(loaded.getBank().getAccountNumbers(user).contains(accountNumber));
+    }
+
+    @Test
     public void testSavingAgainUpdatesTheFile() throws IOException {
         Path file = createTestFile();
 
