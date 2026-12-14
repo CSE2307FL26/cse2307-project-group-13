@@ -14,7 +14,8 @@ public class MainMenu {
     private static final int TRANSFER_SELECTION = 6;
     private static final int SHOW_HISTORY_SELECTION = 7;
     private static final int NAME_ACCOUNT_SELECTION = 8;
-    private static final int LOGOUT_SELECTION = 12;
+    private static final int WITHDRAWAL_LIMIT_SELECTION = 9;
+    private static final int LOGOUT_SELECTION = 13;
     private static final int MAX_SELECTION = LOGOUT_SELECTION;
 
     private final BankStorage storage;
@@ -42,6 +43,7 @@ public class MainMenu {
         System.out.println(TRANSFER_SELECTION + ". Transfer money to any account");
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
         System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
+        System.out.println(WITHDRAWAL_LIMIT_SELECTION + ". Set a daily withdrawal limit");
         if (currentUser.isAdmin()) {
             adminMenu.displayOptions();
         }
@@ -59,6 +61,7 @@ public class MainMenu {
                 case TRANSFER_SELECTION -> performTransfer();
                 case SHOW_HISTORY_SELECTION -> performShowHistory();
                 case NAME_ACCOUNT_SELECTION -> performNameAccount();
+                case WITHDRAWAL_LIMIT_SELECTION -> performSetWithdrawalLimit();
                 case LOGOUT_SELECTION -> { }
                 default -> adminMenu.processInput(selection);
             }
@@ -140,6 +143,13 @@ public class MainMenu {
         } catch (IllegalArgumentException e) {
             System.out.println("Could not name account: " + e.getMessage());
         }
+    }
+
+    public void performSetWithdrawalLimit() {
+        int accountNumber = accountSelector.selectAccountNumber();
+        double limit = input.readPositiveNumber("Enter a daily withdrawal limit: ");
+        bank.getAccount(accountNumber).getWithdrawalLimit().setLimit(limit);
+        System.out.printf("Account #%d can now withdraw up to $%.2f per day%n", accountNumber, limit);
     }
 
     public void run() {
