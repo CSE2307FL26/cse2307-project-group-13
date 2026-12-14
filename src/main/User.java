@@ -16,22 +16,18 @@ public class User {
     private final byte[] passwordHash;
 
     public User(String username, String password, boolean isAdmin) {
-        if (username == null || username.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Username cannot be blank.");
-        }
-
-        if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Password cannot be blank.");
-        }
-
-        this.username = username.trim();
+        this.username = requireNotBlank(username, "Username cannot be blank.").trim();
         this.isAdmin = isAdmin;
-
         this.salt = new byte[16];
         new SecureRandom().nextBytes(salt);
-        passwordHash = hashPassword(password);
+        this.passwordHash = hashPassword(requireNotBlank(password, "Password cannot be blank."));
+    }
+
+    private static String requireNotBlank(String value, String errorMessage) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return value;
     }
 
     public User(String username, boolean isAdmin, byte[] savedHash, byte[] savedSalt) {
