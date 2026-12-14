@@ -201,6 +201,22 @@ public class BankTest {
     }
 
     @Test
+    public void testTransferCountsTowardWithdrawalLimit() {
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(testUser);
+        testBank.getAccount(fromAccount).deposit(500);
+        testBank.getAccount(fromAccount).getWithdrawalLimit().setLimit(100);
+
+        try {
+            testBank.transfer(fromAccount, toAccount, 150);
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+        assertEquals(500, testBank.getBalance(fromAccount), 0.01);
+    }
+
+    @Test
     public void testGetAllAccountBalances() {
         int account1 = testBank.openAccount(testUser);
         int account2 = testBank.openAccount(testUser);

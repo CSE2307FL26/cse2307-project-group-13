@@ -9,6 +9,7 @@ public class BankAccount {
     private String ownerUsername;
     private String name; // Account name
     private final List<String> transactionHistory;
+    private DailyWithdrawalLimit withdrawalLimit;
 
     public BankAccount(String ownerUsername) {
         if (ownerUsername == null || ownerUsername.trim().isEmpty()) {
@@ -20,6 +21,7 @@ public class BankAccount {
         this.balance = 0;
         this.name = "Unnamed";
         this.transactionHistory = new ArrayList<>();
+        this.withdrawalLimit = new DailyWithdrawalLimit();
     }
 
     public BankAccount(String ownerUsername, String name, double balance, List<String> history) {
@@ -56,8 +58,10 @@ public class BankAccount {
         if (amount > balance) {
             throw new IllegalArgumentException("Insufficient funds.");
         }
+        withdrawalLimit.checkAllowed(amount);
 
         balance -= amount;
+        withdrawalLimit.record(amount);
         transactionHistory.add(String.format("Withdrawal: -$%.2f", amount));
     }
 
@@ -90,6 +94,14 @@ public class BankAccount {
 
     public String getOwnerUsername() {
         return ownerUsername;
+    }
+
+    public DailyWithdrawalLimit getWithdrawalLimit() {
+        return withdrawalLimit;
+    }
+
+    public void restoreWithdrawalLimit(DailyWithdrawalLimit savedLimit) {
+        this.withdrawalLimit = savedLimit;
     }
 
     public void setName(String name) {

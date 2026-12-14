@@ -117,6 +117,25 @@ public class BankStorageTest {
     }
 
     @Test
+    public void testWithdrawalLimitSurvivesReloading() throws IOException {
+        Path file = createTestFile();
+
+        int accountNumber = bank.openAccount(user);
+        BankAccount account = bank.getAccount(accountNumber);
+        account.deposit(500);
+        account.getWithdrawalLimit().setLimit(100);
+        account.withdraw(70);
+        storage.save(file);
+
+        BankStorage loaded = BankStorage.load(file);
+        assertNotNull(loaded);
+
+        BankAccount restored = loaded.getBank().getAccount(accountNumber);
+        assertEquals(100, restored.getWithdrawalLimit().getLimit(), 0.01);
+        assertEquals(70, restored.getWithdrawalLimit().getWithdrawnToday(), 0.01);
+    }
+
+    @Test
     public void testSavingAgainUpdatesTheFile() throws IOException {
         Path file = createTestFile();
 

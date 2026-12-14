@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -92,12 +93,19 @@ public class BankStorage {
         data.setProperty(prefix + "owner", account.getOwnerUsername());
         data.setProperty(prefix + "name", account.getName());
         data.setProperty(prefix + "balance", Double.toString(account.getBalance()));
+        saveWithdrawalLimit(data, prefix, account.getWithdrawalLimit());
 
         List<String> history = account.getTransactionHistory();
         data.setProperty(prefix + "historyCount", Integer.toString(history.size()));
         for (int j = 0; j < history.size(); j++) {
             data.setProperty(prefix + "history." + j, history.get(j));
         }
+    }
+
+    private void saveWithdrawalLimit(Properties data, String prefix, DailyWithdrawalLimit limit) {
+        data.setProperty(prefix + "dailyLimit", Double.toString(limit.getLimit()));
+        data.setProperty(prefix + "withdrawnToday", Double.toString(limit.getWithdrawnToday()));
+        data.setProperty(prefix + "withdrawalDate", limit.getDate().toString());
     }
 
     public static BankStorage load(Path file) throws IOException {
@@ -151,6 +159,17 @@ public class BankStorage {
         for (int j = 0; j < historyCount; j++) {
             history.add(data.getProperty(prefix + "history." + j));
         }
-        return new BankAccount(owner, name, balance, history);
+
+        BankAccount account = new BankAccount(owner, name, balance, history);
+        account.restoreWithdrawalLimit(loadWithdrawalLimit(data, prefix));
+        return account;
+    }
+
+    // older save files have no limit, so default to no limit
+    private static DailyWithdrawalLimit loadWithdrawalLimit(Properties data, String prefix) {
+        double limit = Double.parseDouble(data.getProperty(prefix + "dailyLimit", "0"));
+        double withdrawnToday = Double.parseDouble(data.getProperty(prefix + "withdrawnToday", "0"));
+        LocalDate date = LocalDate.parse(data.getProperty(prefix + "withdrawalDate", LocalDate.now().toString()));
+        return new DailyWithdrawalLimit(limit, withdrawnToday, date);
     }
 }
