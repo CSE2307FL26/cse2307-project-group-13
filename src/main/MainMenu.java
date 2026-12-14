@@ -17,14 +17,16 @@ public class MainMenu {
     private static final int LOGOUT_SELECTION = 12;
     private static final int MAX_SELECTION = LOGOUT_SELECTION;
 
+    private final BankStorage storage;
     private final Bank bank;
     private final User currentUser;
     private final InputReader input;
     private final AccountSelector accountSelector;
     private final AdminMenu adminMenu;
 
-    public MainMenu(Bank bank, User currentUser, InputReader input) {
-        this.bank = bank;
+    public MainMenu(BankStorage storage, User currentUser, InputReader input) {
+        this.storage = storage;
+        this.bank = storage.getBank();
         this.currentUser = currentUser;
         this.input = input;
         this.accountSelector = new AccountSelector(bank, currentUser, input);
@@ -147,6 +149,7 @@ public class MainMenu {
             displayOptions();
             selection = input.readSelection(MAX_SELECTION);
             processInput(selection);
+            storage.trySave();
         }
     }
 

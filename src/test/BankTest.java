@@ -88,6 +88,15 @@ public class BankTest {
     }
 
     @Test
+    public void testClosedAccountNotInAdminView() {
+        int accountNumber = testBank.openAccount(testUser);
+
+        testBank.closeAccount(accountNumber);
+
+        assertFalse(testBank.getAllAccountBalances().containsKey(accountNumber));
+    }
+
+    @Test
     public void testCannotCloseAccountWithMoney() {
         int accountNumber = testBank.openAccount(testUser);
 
