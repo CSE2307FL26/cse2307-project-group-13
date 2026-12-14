@@ -39,7 +39,7 @@ public class MainMenu {
         System.out.println(CHECK_BALANCE_SELECTION + ". Check an account balance");
         System.out.println(CLOSE_ACCOUNT_SELECTION + ". Close an account");
         System.out.println(WITHDRAW_SELECTION + ". Withdraw funds");
-        System.out.println(TRANSFER_SELECTION + ". Transfer between accounts");
+        System.out.println(TRANSFER_SELECTION + ". Transfer money to any account");
         System.out.println(SHOW_HISTORY_SELECTION + ". Show transaction history");
         System.out.println(NAME_ACCOUNT_SELECTION + ". Give an account a name");
         if (currentUser.isAdmin()) {
@@ -108,8 +108,7 @@ public class MainMenu {
     public void performTransfer() {
         System.out.println("Transfer from:");
         int fromAccountNumber = accountSelector.selectAccountNumber();
-        System.out.println("Transfer to:");
-        int toAccountNumber = accountSelector.selectAccountNumber();
+        int toAccountNumber = input.readInteger("Enter the account number to transfer to: ");
         double transferAmount = input.readPositiveNumber("How much would you like to transfer: ");
         try {
             bank.transfer(fromAccountNumber, toAccountNumber, transferAmount);
