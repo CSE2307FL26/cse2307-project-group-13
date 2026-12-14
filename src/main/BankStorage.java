@@ -4,7 +4,6 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -15,6 +14,8 @@ import java.util.Map;
 import java.util.Properties;
 
 public class BankStorage {
+
+    public static final Path DATA_FILE = Path.of("bank-data.txt");
 
     private final Bank bank;
     private final Map<String, User> users;
@@ -32,12 +33,40 @@ public class BankStorage {
         return users;
     }
 
+    public static BankStorage loadOrCreate(Path file) throws IOException {
+        BankStorage loaded = load(file);
+        if (loaded != null) {
+            return loaded;
+        }
+
+        User admin = new User("admin", "admin123", true);
+        Bank bank = new Bank();
+        bank.openAccount(admin);
+        Map<String, User> users = new HashMap<>();
+        users.put(admin.getUsername(), admin);
+        return new BankStorage(bank, users);
+    }
+
+    public void trySave() {
+        try {
+            save(DATA_FILE);
+        } catch (IOException e) {
+            System.out.println("Could not save data: " + e.getMessage());
+        }
+    }
+
     public void save(Path file) throws IOException {
         Properties data = new Properties();
+        saveUsers(data);
+        saveAccounts(data);
+        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+            data.store(writer, "CSE237 Bank Saved Data");
+        }
+    }
+
+    private void saveUsers(Properties data) {
         data.setProperty("userCount", Integer.toString(users.size()));
-        data.setProperty("nextAccountNumber", Integer.toString(bank.getNextAccountNumber()));
         int i = 0;
-        // Save users
         for (User user : users.values()) {
             String prefix = "user." + i + ".";
             data.setProperty(prefix + "username", user.getUsername());
@@ -46,74 +75,82 @@ public class BankStorage {
             data.setProperty(prefix + "hash", Base64.getEncoder().encodeToString(user.getPasswordHash()));
             i++;
         }
-        Map<Integer, BankAccount> accounts = bank.getAccounts();
-        data.setProperty("accountCount", Integer.toString(accounts.size()));
-        i = 0;
-        // Save accounts
-        for (int number : accounts.keySet()) {
-            BankAccount account = accounts.get(number);
-            String prefix = "account." + i + ".";
-            data.setProperty(prefix + "number", Integer.toString(number));
-            data.setProperty(prefix + "owner", account.getOwnerUsername());
-            data.setProperty(prefix + "name", account.getName());
-            data.setProperty(prefix + "balance", Double.toString(account.getBalance()));
-            List<String> history = account.getTransactionHistory();
-            data.setProperty(prefix + "historyCount", Integer.toString(history.size()));
-            // Save transaction history
-            for (int j = 0; j < history.size(); j++) {
-                data.setProperty(prefix + "history." + j, history.get(j));
-            }
+    }
+
+    private void saveAccounts(Properties data) {
+        data.setProperty("accountCount", Integer.toString(bank.getAccounts().size()));
+        data.setProperty("nextAccountNumber", Integer.toString(bank.getNextAccountNumber()));
+        int i = 0;
+        for (Map.Entry<Integer, BankAccount> entry : bank.getAccounts().entrySet()) {
+            saveAccount(data, "account." + i + ".", entry.getKey(), entry.getValue());
             i++;
         }
-        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
-            data.store(writer, "CSE237 Bank Saved Data");
+    }
+
+    private void saveAccount(Properties data, String prefix, int number, BankAccount account) {
+        data.setProperty(prefix + "number", Integer.toString(number));
+        data.setProperty(prefix + "owner", account.getOwnerUsername());
+        data.setProperty(prefix + "name", account.getName());
+        data.setProperty(prefix + "balance", Double.toString(account.getBalance()));
+
+        List<String> history = account.getTransactionHistory();
+        data.setProperty(prefix + "historyCount", Integer.toString(history.size()));
+        for (int j = 0; j < history.size(); j++) {
+            data.setProperty(prefix + "history." + j, history.get(j));
         }
     }
 
     public static BankStorage load(Path file) throws IOException {
-        try (Reader reader = Files.newBufferedReader(file);) {
-            Properties data = new Properties();
-            data.load(reader);
-
-            Map<String, User> users = new HashMap<>();
-            int userCount = Integer.parseInt(data.getProperty("userCount"));
-            // Load users
-            for (int i = 0; i < userCount; i++) {
-                String prefix = "user." + i + ".";
-                boolean role = Boolean.parseBoolean(data.getProperty(prefix + "admin"));
-                String username = data.getProperty(prefix + "username");
-                String hash = data.getProperty(prefix + "hash");
-                String salt = data.getProperty(prefix + "salt");
-                User user = new User(username, role, Base64.getDecoder().decode(hash), Base64.getDecoder().decode(salt));
-                users.put(username, user);
-            }
-            Map<Integer, BankAccount> accounts = new LinkedHashMap<>();
-            int accountCount = Integer.parseInt(data.getProperty("accountCount"));
-            // Load accounts
-            for (int i = 0; i < accountCount; i++) {
-                String prefix = "account." + i + ".";
-                int number = Integer.parseInt(data.getProperty(prefix + "number"));
-                String owner = data.getProperty(prefix + "owner");
-                String name = data.getProperty(prefix + "name");
-                double balance = Double.parseDouble(data.getProperty(prefix + "balance"));
-
-                // Load transaction history for the account
-                List<String> history = new ArrayList<>();
-                int historyCount = Integer.parseInt(data.getProperty(prefix + "historyCount"));
-                for (int j = 0; j < historyCount; j++) {
-                    history.add(data.getProperty(prefix + "history." + j));
-                }
-                BankAccount account = new BankAccount(owner, name, balance, history);
-                if (accounts.putIfAbsent(number, account) != null) {
-                    throw new IOException("Duplicate saved account number.");
-                }
-            }
-            Bank bank = new Bank(accounts, Integer.parseInt(data.getProperty("nextAccountNumber")));
-            return new BankStorage(bank, users);
-        } catch (NoSuchFileException e) {
+        if (!Files.exists(file)) {
             return null;
+        }
+
+        Properties data = new Properties();
+        try (Reader reader = Files.newBufferedReader(file)) {
+            data.load(reader);
+            return new BankStorage(loadBank(data), loadUsers(data));
         } catch (RuntimeException e) {
             throw new IOException("Invalid saved data.", e);
         }
+    }
+
+    private static Map<String, User> loadUsers(Properties data) {
+        Map<String, User> users = new HashMap<>();
+        int userCount = Integer.parseInt(data.getProperty("userCount"));
+        for (int i = 0; i < userCount; i++) {
+            String prefix = "user." + i + ".";
+            boolean isAdmin = Boolean.parseBoolean(data.getProperty(prefix + "admin"));
+            byte[] hash = Base64.getDecoder().decode(data.getProperty(prefix + "hash"));
+            byte[] salt = Base64.getDecoder().decode(data.getProperty(prefix + "salt"));
+            User user = new User(data.getProperty(prefix + "username"), isAdmin, hash, salt);
+            users.put(user.getUsername(), user);
+        }
+        return users;
+    }
+
+    private static Bank loadBank(Properties data) {
+        Map<Integer, BankAccount> accounts = new LinkedHashMap<>();
+        int accountCount = Integer.parseInt(data.getProperty("accountCount"));
+        for (int i = 0; i < accountCount; i++) {
+            String prefix = "account." + i + ".";
+            int number = Integer.parseInt(data.getProperty(prefix + "number"));
+            if (accounts.putIfAbsent(number, loadAccount(data, prefix)) != null) {
+                throw new IllegalArgumentException("Duplicate saved account number.");
+            }
+        }
+        return new Bank(accounts, Integer.parseInt(data.getProperty("nextAccountNumber")));
+    }
+
+    private static BankAccount loadAccount(Properties data, String prefix) {
+        String owner = data.getProperty(prefix + "owner");
+        String name = data.getProperty(prefix + "name");
+        double balance = Double.parseDouble(data.getProperty(prefix + "balance"));
+
+        List<String> history = new ArrayList<>();
+        int historyCount = Integer.parseInt(data.getProperty(prefix + "historyCount"));
+        for (int j = 0; j < historyCount; j++) {
+            history.add(data.getProperty(prefix + "history." + j));
+        }
+        return new BankAccount(owner, name, balance, history);
     }
 }
