@@ -187,6 +187,20 @@ public class BankTest {
     }
 
     @Test
+    public void testTransferToAnotherCustomer() {
+        User otherUser = new User("otherUser", "otherPassword", false);
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(otherUser);
+        testBank.getAccount(fromAccount).deposit(100);
+
+        testBank.transfer(fromAccount, toAccount, 40);
+
+        assertEquals(60, testBank.getBalance(fromAccount), 0.01);
+        assertEquals(40, testBank.getBalance(toAccount), 0.01);
+        assertFalse(testBank.getAccountNumbers(testUser).contains(toAccount));
+    }
+
+    @Test
     public void testGetAllAccountBalances() {
         int account1 = testBank.openAccount(testUser);
         int account2 = testBank.openAccount(testUser);
