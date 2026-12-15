@@ -151,4 +151,20 @@ public class BankStorageTest {
 
         assertEquals(30, loaded.getBank().getBalance(accountNumber), 0.001);
     }
+
+    @Test
+    public void testChangedPasswordSurvivesReloading() throws IOException {
+        Path file = createTestFile();
+
+        user.changePassword(" myPassword ", "newPassword");
+        storage.save(file);
+
+        BankStorage loaded = BankStorage.load(file);
+        assertNotNull(loaded);
+
+        User restored = loaded.getUsers().get("testUser");
+
+        assertTrue(restored.matchesPassword("newPassword"));
+        assertFalse(restored.matchesPassword(" myPassword "));
+    }
 }

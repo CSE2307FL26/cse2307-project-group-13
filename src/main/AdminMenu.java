@@ -7,7 +7,7 @@ public class AdminMenu {
     private static final int COLLECT_FEE_SELECTION = 10;
     private static final int ADD_INTEREST_SELECTION = 11;
     private static final int VIEW_ALL_BALANCES_SELECTION = 12;
-    private static final int TOTAL_BANK_BALANCE_SELECTION = 13;
+    private static final int TOTAL_BANK_BALANCE_SELECTION = 14;
 
     private final Bank bank;
     private final User currentUser;
