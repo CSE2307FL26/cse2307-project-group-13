@@ -1,5 +1,7 @@
 package main;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +13,7 @@ public class BankAccount {
     private String name; // Account name
     private final List<String> transactionHistory;
     private DailyWithdrawalLimit withdrawalLimit;
+    private static final DateTimeFormatter TRANSACTION_FORMAT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
 
     public BankAccount(String ownerUsername) {
         if (ownerUsername == null || ownerUsername.trim().isEmpty()) {
@@ -45,11 +48,16 @@ public class BankAccount {
         }
     }
 
+    private void recordTransaction(String description) {
+        String timestamp = LocalDateTime.now().format(TRANSACTION_FORMAT);
+        transactionHistory.add(timestamp + " | " + description);
+    }
+
     public void deposit(double amount) {
 	ensureNotFrozen();
         validatePositiveAmount(amount, "Deposit amount must be positive.");
         this.balance += amount;
-        transactionHistory.add(String.format("Deposit: +$%.2f", amount));
+        recordTransaction(String.format("Deposit: +$%.2f", amount));
     }
 
     public double getBalance() {
@@ -66,7 +74,7 @@ public class BankAccount {
 
         balance -= amount;
         withdrawalLimit.record(amount);
-        transactionHistory.add(String.format("Withdrawal: -$%.2f", amount));
+        recordTransaction(String.format("Withdrawal: -$%.2f", amount));
     }
 
     public void collectFee(double amount) {
@@ -76,7 +84,7 @@ public class BankAccount {
         }
 
         balance -= amount;
-        transactionHistory.add(String.format("Fee: -$%.2f", amount));
+        recordTransaction(String.format("Fee: -$%.2f", amount));
     }
 
     // rate is a percent, so 5 means 5%
@@ -85,7 +93,7 @@ public class BankAccount {
 
         double interest = balance * rate / 100;
         balance += interest;
-        transactionHistory.add(String.format("Interest: +$%.2f", interest));
+        recordTransaction(String.format("Interest: +$%.2f", interest));
     }
 
     public List<String> getTransactionHistory() {
