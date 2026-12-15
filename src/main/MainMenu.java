@@ -15,7 +15,8 @@ public class MainMenu {
     private static final int SHOW_HISTORY_SELECTION = 7;
     private static final int NAME_ACCOUNT_SELECTION = 8;
     private static final int WITHDRAWAL_LIMIT_SELECTION = 9;
-    private static final int LOGOUT_SELECTION = 13;
+    private static final int CHANGE_PASSWORD_SELECTION = 13;
+    private static final int LOGOUT_SELECTION = 14;
     private static final int MAX_SELECTION = LOGOUT_SELECTION;
 
     private final BankStorage storage;
@@ -47,28 +48,30 @@ public class MainMenu {
         if (currentUser.isAdmin()) {
             adminMenu.displayOptions();
         }
+        System.out.println(CHANGE_PASSWORD_SELECTION + ". Change password");
         System.out.println(LOGOUT_SELECTION + ". Log out");
     }
 
     public void processInput(int selection) {
-        try {
-            switch (selection) {
-                case DEPOSIT_SELECTION -> performDeposit();
-                case OPEN_ACCOUNT_SELECTION -> performOpenAccount();
-                case CHECK_BALANCE_SELECTION -> performCheckBalance();
-                case CLOSE_ACCOUNT_SELECTION -> performCloseAccount();
-                case WITHDRAW_SELECTION -> performWithdraw();
-                case TRANSFER_SELECTION -> performTransfer();
-                case SHOW_HISTORY_SELECTION -> performShowHistory();
-                case NAME_ACCOUNT_SELECTION -> performNameAccount();
-                case WITHDRAWAL_LIMIT_SELECTION -> performSetWithdrawalLimit();
-                case LOGOUT_SELECTION -> { }
-                default -> adminMenu.processInput(selection);
-            }
-        } catch (IllegalStateException e) {
-            System.out.println(e.getMessage());
+    try {
+        switch (selection) {
+            case DEPOSIT_SELECTION -> performDeposit();
+            case OPEN_ACCOUNT_SELECTION -> performOpenAccount();
+            case CHECK_BALANCE_SELECTION -> performCheckBalance();
+            case CLOSE_ACCOUNT_SELECTION -> performCloseAccount();
+            case WITHDRAW_SELECTION -> performWithdraw();
+            case TRANSFER_SELECTION -> performTransfer();
+            case SHOW_HISTORY_SELECTION -> performShowHistory();
+            case NAME_ACCOUNT_SELECTION -> performNameAccount();
+            case WITHDRAWAL_LIMIT_SELECTION -> performSetWithdrawalLimit();
+            case CHANGE_PASSWORD_SELECTION -> performChangePassword();
+            case LOGOUT_SELECTION -> { }
+            default -> adminMenu.processInput(selection);
         }
+    } catch (IllegalStateException e) {
+        System.out.println(e.getMessage());
     }
+}
 
     public void performDeposit() {
         int accountNumber = accountSelector.selectAccountNumber();
@@ -150,6 +153,24 @@ public class MainMenu {
         double limit = input.readPositiveNumber("Enter a daily withdrawal limit: ");
         bank.getAccount(accountNumber).getWithdrawalLimit().setLimit(limit);
         System.out.printf("Account #%d can now withdraw up to $%.2f per day%n", accountNumber, limit);
+    }
+
+    private void performChangePassword() {
+        String current = input.readLine("Enter your current password: ");
+        String next = input.readLine("Enter your new password: ");
+        String confirmation = input.readLine("Confirm your new password: ");
+
+        if (!next.equals(confirmation)) {
+            System.out.println("New passwords do not match.");
+            return;
+        }
+
+        try {
+            currentUser.changePassword(current, next);
+            System.out.println("Password changed successfully.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
     }
 
     public void run() {
