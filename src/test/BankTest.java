@@ -7,6 +7,7 @@ import main.BankAccount;
 import java.util.Map;
 import java.util.LinkedHashMap;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -301,4 +302,40 @@ public class BankTest {
         assertEquals(0, testBank.getTotalBankBalance(), 0.01);
     }
 
+
+    @Test
+    public void testCannotTransferFromFrozenAccount() {
+        Bank bank = new Bank();
+        User customer = new User("customer", "password123", false);
+
+        int from = bank.openAccount(customer);
+        int to = bank.openAccount(customer);
+
+        bank.getAccount(from).deposit(100);
+        bank.getAccount(from).freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> bank.transfer(from, to, 50));
+
+        assertEquals(100, bank.getBalance(from), 0.01);
+        assertEquals(0, bank.getBalance(to), 0.01);
+    }
+
+    @Test
+    public void testCannotTransferToFrozenAccount() {
+        Bank bank = new Bank();
+        User customer = new User("customer", "password123", false);
+
+        int from = bank.openAccount(customer);
+        int to = bank.openAccount(customer);
+
+        bank.getAccount(from).deposit(100);
+        bank.getAccount(to).freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> bank.transfer(from, to, 50));
+
+        assertEquals(100, bank.getBalance(from), 0.01);
+        assertEquals(0, bank.getBalance(to), 0.01);
+    }
 }

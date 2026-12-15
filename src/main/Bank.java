@@ -85,11 +85,20 @@ public class Bank {
         if (fromAccountNumber == toAccountNumber) {
             throw new IllegalArgumentException("Cannot transfer to the same account.");
         }
+
         BankAccount fromAccount = getAccount(fromAccountNumber);
         BankAccount toAccount = getAccount(toAccountNumber);
+
+        if (fromAccount.isFrozen() || toAccount.isFrozen()) {
+            throw new IllegalStateException(
+                    "Cannot transfer money to or from a frozen account."
+            );
+        }
+
         fromAccount.withdraw(amount);
         toAccount.deposit(amount);
     }
+
 
     public Map<Integer, Double> getAllAccountBalances() {
         Map<Integer, Double> balances = new LinkedHashMap<>();

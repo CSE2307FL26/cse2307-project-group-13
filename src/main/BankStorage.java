@@ -93,6 +93,7 @@ public class BankStorage {
         data.setProperty(prefix + "owner", account.getOwnerUsername());
         data.setProperty(prefix + "name", account.getName());
         data.setProperty(prefix + "balance", Double.toString(account.getBalance()));
+        data.setProperty(prefix + "frozen", Boolean.toString(account.isFrozen()));
         saveWithdrawalLimit(data, prefix, account.getWithdrawalLimit());
 
         List<String> history = account.getTransactionHistory();
@@ -160,10 +161,17 @@ public class BankStorage {
             history.add(data.getProperty(prefix + "history." + j));
         }
 
-        BankAccount account = new BankAccount(owner, name, balance, history);
-        account.restoreWithdrawalLimit(loadWithdrawalLimit(data, prefix));
-        return account;
-    }
+
+BankAccount account = new BankAccount(owner, name, balance, history);
+account.restoreWithdrawalLimit(loadWithdrawalLimit(data, prefix));
+
+if (Boolean.parseBoolean(data.getProperty(prefix + "frozen", "false"))) {
+    account.freeze();
+}
+
+return account;
+
+}
 
     // older save files have no limit, so default to no limit
     private static DailyWithdrawalLimit loadWithdrawalLimit(Properties data, String prefix) {

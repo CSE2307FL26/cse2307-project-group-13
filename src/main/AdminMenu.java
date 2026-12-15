@@ -8,6 +8,7 @@ public class AdminMenu {
     private static final int ADD_INTEREST_SELECTION = 11;
     private static final int VIEW_ALL_BALANCES_SELECTION = 12;
     private static final int TOTAL_BANK_BALANCE_SELECTION = 14;
+    private static final int FREEZE_ACCOUNT_SELECTION = 15;
 
     private final Bank bank;
     private final User currentUser;
@@ -26,6 +27,7 @@ public class AdminMenu {
         System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
         System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
 	System.out.println(TOTAL_BANK_BALANCE_SELECTION + ". View total money in the bank (admin)");
+        System.out.println(FREEZE_ACCOUNT_SELECTION + ". Freeze or unfreeze an account (admin)");
     }
 
 
@@ -39,6 +41,7 @@ public class AdminMenu {
             case ADD_INTEREST_SELECTION -> performAddInterest();
             case VIEW_ALL_BALANCES_SELECTION -> performViewAllBalances();
 	    case TOTAL_BANK_BALANCE_SELECTION -> performViewTotalBankBalance();
+	    case FREEZE_ACCOUNT_SELECTION -> performToggleAccountFreeze();
         }
     }
 
@@ -77,6 +80,18 @@ public class AdminMenu {
         }
     }
 
+    private void performToggleAccountFreeze() {
+        int accountNumber = accountSelector.selectAccountNumber();
+        BankAccount account = bank.getAccount(accountNumber);
+
+        if (account.isFrozen()) {
+            account.unfreeze();
+            System.out.println("Account #" + accountNumber + " has been unfrozen.");
+        } else {
+            account.freeze();
+            System.out.println("Account #" + accountNumber + " has been frozen.");
+        }
+    }
 
     private void performViewTotalBankBalance() {
         System.out.printf("Total money in the bank: $%.2f%n",

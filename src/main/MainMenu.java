@@ -16,7 +16,7 @@ public class MainMenu {
     private static final int NAME_ACCOUNT_SELECTION = 8;
     private static final int WITHDRAWAL_LIMIT_SELECTION = 9;
     private static final int CHANGE_PASSWORD_SELECTION = 13;
-    private static final int LOGOUT_SELECTION = 15;
+    private static final int LOGOUT_SELECTION = 16;
     private static final int MAX_SELECTION = LOGOUT_SELECTION;
 
     private final BankStorage storage;

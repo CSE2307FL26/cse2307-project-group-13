@@ -8,6 +8,7 @@ import java.util.List;
 public class BankAccount {
 
     private double balance;
+    private boolean frozen;
     private String ownerUsername;
     private String name; // Account name
     private final List<String> transactionHistory;
@@ -22,6 +23,7 @@ public class BankAccount {
 
         this.ownerUsername = ownerUsername.trim();
         this.balance = 0;
+        this.frozen = false;
         this.name = "Unnamed";
         this.transactionHistory = new ArrayList<>();
         this.withdrawalLimit = new DailyWithdrawalLimit();
@@ -52,6 +54,7 @@ public class BankAccount {
     }
 
     public void deposit(double amount) {
+	ensureNotFrozen();
         validatePositiveAmount(amount, "Deposit amount must be positive.");
         this.balance += amount;
         recordTransaction(String.format("Deposit: +$%.2f", amount));
@@ -62,6 +65,7 @@ public class BankAccount {
     }
 
     public void withdraw(double amount) {
+        ensureNotFrozen();
         validatePositiveAmount(amount, "Enter a positive withdrawal amount.");
         if (amount > balance) {
             throw new IllegalArgumentException("Insufficient funds.");
@@ -122,4 +126,23 @@ public class BankAccount {
         this.name = name.trim();
     }
 
+    public boolean isFrozen() {
+        return frozen;
+    }
+
+    public void freeze() {
+        frozen = true;
+    }
+
+    public void unfreeze() {
+        frozen = false;
+    }
+
+    private void ensureNotFrozen() {
+        if (frozen) {
+            throw new IllegalStateException(
+                    "This account is frozen."
+            );
+        }
+    }
 }
