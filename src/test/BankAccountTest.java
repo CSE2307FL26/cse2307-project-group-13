@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
@@ -288,5 +289,65 @@ public class BankAccountTest {
         } catch (IllegalArgumentException e) {
             // Expected: account owner is required.
         }
+    }
+
+    @Test
+    public void testAccountStartsUnfrozen() {
+        BankAccount account = new BankAccount("customer");
+
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.deposit(100);
+        account.freeze();
+
+        assertTrue(account.isFrozen());
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCannotDepositIntoFrozenAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> account.deposit(50));
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testCannotWithdrawFromFrozenAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.deposit(100);
+        int historySize = account.getTransactionHistory().size();
+
+        account.freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> account.withdraw(50));
+
+        assertEquals(100, account.getBalance(), 0.01);
+        assertEquals(historySize, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testUnfreezeAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.freeze();
+        account.unfreeze();
+
+        assertFalse(account.isFrozen());
+
+        account.deposit(50);
+        assertEquals(50, account.getBalance(), 0.01);
     }
 }
