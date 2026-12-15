@@ -7,6 +7,7 @@ public class AdminMenu {
     private static final int COLLECT_FEE_SELECTION = 10;
     private static final int ADD_INTEREST_SELECTION = 11;
     private static final int VIEW_ALL_BALANCES_SELECTION = 12;
+    private static final int TOTAL_BANK_BALANCE_SELECTION = 14;
 
     private final Bank bank;
     private final User currentUser;
@@ -24,7 +25,9 @@ public class AdminMenu {
         System.out.println(COLLECT_FEE_SELECTION + ". Collect a fee (admin)");
         System.out.println(ADD_INTEREST_SELECTION + ". Add an interest payment (admin)");
         System.out.println(VIEW_ALL_BALANCES_SELECTION + ". View all accounts and balances (admin)");
+	System.out.println(TOTAL_BANK_BALANCE_SELECTION + ". View total money in the bank (admin)");
     }
+
 
     public void processInput(int selection) {
         if (!currentUser.isAdmin()) {
@@ -35,6 +38,7 @@ public class AdminMenu {
             case COLLECT_FEE_SELECTION -> performCollectFee();
             case ADD_INTEREST_SELECTION -> performAddInterest();
             case VIEW_ALL_BALANCES_SELECTION -> performViewAllBalances();
+	    case TOTAL_BANK_BALANCE_SELECTION -> performViewTotalBankBalance();
         }
     }
 
@@ -71,5 +75,11 @@ public class AdminMenu {
         for (Map.Entry<Integer, Double> entry : balances.entrySet()) {
             System.out.printf("Account #%d: $%.2f%n", entry.getKey(), entry.getValue());
         }
+    }
+
+
+    private void performViewTotalBankBalance() {
+        System.out.printf("Total money in the bank: $%.2f%n",
+                bank.getTotalBankBalance());
     }
 }
