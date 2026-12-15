@@ -43,8 +43,6 @@
 None, this was the final iteration.
 
 ## Is there anything that you implemented but doesn't currently work?
-* Extremely large deposits can overflow the balance.
-* Using double for money can cause small rounding errors.
 
 
 ## What commands are needed to compile and run your code from the command line?
