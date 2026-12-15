@@ -1,14 +1,19 @@
 package main;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 public class BankAccount {
 
     private double balance;
+    private boolean frozen;
     private String ownerUsername;
     private String name; // Account name
     private final List<String> transactionHistory;
+    private DailyWithdrawalLimit withdrawalLimit;
+    private static final DateTimeFormatter TRANSACTION_FORMAT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
 
     public BankAccount(String ownerUsername) {
         if (ownerUsername == null || ownerUsername.trim().isEmpty()) {
@@ -18,8 +23,10 @@ public class BankAccount {
 
         this.ownerUsername = ownerUsername.trim();
         this.balance = 0;
+        this.frozen = false;
         this.name = "Unnamed";
         this.transactionHistory = new ArrayList<>();
+        this.withdrawalLimit = new DailyWithdrawalLimit();
     }
 
     public BankAccount(String ownerUsername, String name, double balance, List<String> history) {
@@ -41,10 +48,16 @@ public class BankAccount {
         }
     }
 
+    private void recordTransaction(String description) {
+        String timestamp = LocalDateTime.now().format(TRANSACTION_FORMAT);
+        transactionHistory.add(timestamp + " | " + description);
+    }
+
     public void deposit(double amount) {
+	ensureNotFrozen();
         validatePositiveAmount(amount, "Deposit amount must be positive.");
         this.balance += amount;
-        transactionHistory.add(String.format("Deposit: +$%.2f", amount));
+        recordTransaction(String.format("Deposit: +$%.2f", amount));
     }
 
     public double getBalance() {
@@ -52,13 +65,16 @@ public class BankAccount {
     }
 
     public void withdraw(double amount) {
+        ensureNotFrozen();
         validatePositiveAmount(amount, "Enter a positive withdrawal amount.");
         if (amount > balance) {
             throw new IllegalArgumentException("Insufficient funds.");
         }
+        withdrawalLimit.checkAllowed(amount);
 
         balance -= amount;
-        transactionHistory.add(String.format("Withdrawal: -$%.2f", amount));
+        withdrawalLimit.record(amount);
+        recordTransaction(String.format("Withdrawal: -$%.2f", amount));
     }
 
     public void collectFee(double amount) {
@@ -68,7 +84,7 @@ public class BankAccount {
         }
 
         balance -= amount;
-        transactionHistory.add(String.format("Fee: -$%.2f", amount));
+        recordTransaction(String.format("Fee: -$%.2f", amount));
     }
 
     // rate is a percent, so 5 means 5%
@@ -77,7 +93,7 @@ public class BankAccount {
 
         double interest = balance * rate / 100;
         balance += interest;
-        transactionHistory.add(String.format("Interest: +$%.2f", interest));
+        recordTransaction(String.format("Interest: +$%.2f", interest));
     }
 
     public List<String> getTransactionHistory() {
@@ -92,6 +108,14 @@ public class BankAccount {
         return ownerUsername;
     }
 
+    public DailyWithdrawalLimit getWithdrawalLimit() {
+        return withdrawalLimit;
+    }
+
+    public void restoreWithdrawalLimit(DailyWithdrawalLimit savedLimit) {
+        this.withdrawalLimit = savedLimit;
+    }
+
     public void setName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -102,4 +126,23 @@ public class BankAccount {
         this.name = name.trim();
     }
 
+    public boolean isFrozen() {
+        return frozen;
+    }
+
+    public void freeze() {
+        frozen = true;
+    }
+
+    public void unfreeze() {
+        frozen = false;
+    }
+
+    private void ensureNotFrozen() {
+        if (frozen) {
+            throw new IllegalStateException(
+                    "This account is frozen."
+            );
+        }
+    }
 }

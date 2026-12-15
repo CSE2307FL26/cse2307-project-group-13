@@ -55,7 +55,7 @@ public class UserTest {
             // Expected
         }
 
-         try {
+        try {
             new User("    ", "password", false);
             fail();
         } catch (IllegalArgumentException e) {
@@ -79,11 +79,48 @@ public class UserTest {
             // Expected
         }
 
-         try {
+        try {
             new User("testUser", "     ", false);
             fail();
         } catch (IllegalArgumentException e) {
             // Expected
+        }
+    }
+
+    @Test
+    public void testChangePassword() {
+        User user = new User("testUser", "old", false);
+        byte[] oldSalt = user.getSalt();
+
+        user.changePassword("old", " new ");
+
+        assertTrue(user.matchesPassword(" new "));
+        assertFalse(user.matchesPassword("old"));
+        assertFalse(user.matchesPassword("new"));
+        assertFalse(java.util.Arrays.equals(oldSalt, user.getSalt()));
+    }
+
+    @Test
+    public void testWrongCurrentPassword() {
+        User user = new User("testUser", "old", false);
+
+        try {
+            user.changePassword("wrong", "new");
+            fail("Expected incorrect password to be rejected");
+        } catch (IllegalArgumentException e) {
+            assertTrue(user.matchesPassword("old"));
+        }
+    }
+
+    @Test
+    public void testBlankNewPassword() {
+        User user = new User("testUser", "old", false);
+
+        try {
+            user.changePassword("old", "   ");
+            fail("Expected blank password to be rejected");
+        } catch (IllegalArgumentException e) {
+            assertTrue(user.matchesPassword("old"));
         }
     }
 }

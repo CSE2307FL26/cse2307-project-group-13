@@ -31,15 +31,6 @@
 
 ## What user stories were completed this iteration?
 
-* A bank adminstrator should be able to collect fees from existing accounts when necessary.
-* A bank adminstrator should be able to add an interest payment to an existing account when necessary.
-* A bank administrator should be able to view all accounts and their balances.
-* A bank customer should be able to log in with a username and password.
-* A bank customer should be able to have their accounts saved to a file so they are still there the next time the app runs.
-* A bank customer should be able to give each of their accounts a name.
-
-## What user stories do you intend to complete next iteration?
-
 * A bank customer should be able to transfer money to another customer's account.
 * A bank customer should be able to change their password.
 * A bank customer should be able to set a daily withdrawal limit on an account.
@@ -47,10 +38,11 @@
 * A bank administrator should be able to freeze an account.
 * A bank administrator should be able to see the total amount of money in the bank.
 
+## What user stories do you intend to complete next iteration?
+
+None, this was the final iteration.
+
 ## Is there anything that you implemented but doesn't currently work?
-* Extremely large deposits can overflow the balance.
-* Using double for money can cause small rounding errors.
-* Crashes or closing the app before logout can lose unsaved changes to accounts and users.
 
 
 ## What commands are needed to compile and run your code from the command line?

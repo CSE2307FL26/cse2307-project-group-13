@@ -10,28 +10,22 @@ public class User {
 
     private final String username;
     private final boolean isAdmin;
-    private final byte[] salt;
+    private byte[] salt;
     private final int hashIterations = 100000;
     private final int hashKeyLength = 256; // in bits
-    private final byte[] passwordHash;
+    private byte[] passwordHash;
 
     public User(String username, String password, boolean isAdmin) {
-        if (username == null || username.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Username cannot be blank.");
-        }
-
-        if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Password cannot be blank.");
-        }
-
-        this.username = username.trim();
+        this.username = requireNotBlank(username, "Username cannot be blank.").trim();
         this.isAdmin = isAdmin;
+        setPassword(password);
+    }
 
-        this.salt = new byte[16];
-        new SecureRandom().nextBytes(salt);
-        passwordHash = hashPassword(password);
+    private static String requireNotBlank(String value, String errorMessage) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return value;
     }
 
     public User(String username, boolean isAdmin, byte[] savedHash, byte[] savedSalt) {
@@ -41,7 +35,26 @@ public class User {
         this.salt = savedSalt.clone();
     }
 
-    private byte[] hashPassword(String password) {
+    private void setPassword(String password) {
+        requireNotBlank(password, "Password cannot be blank.");
+
+        byte[] newSalt = new byte[16];
+        new SecureRandom().nextBytes(newSalt);
+        byte[] newHash = hashPassword(password, newSalt);
+
+        this.salt = newSalt;
+        this.passwordHash = newHash;
+    }
+
+    public void changePassword(String currentPassword, String newPassword) {
+        if (!matchesPassword(currentPassword)) {
+            throw new IllegalArgumentException("Incorrect current password.");
+        }
+
+        setPassword(newPassword);
+    }
+
+    private byte[] hashPassword(String password, byte[] salt) {
         PBEKeySpec specification = new PBEKeySpec(password.toCharArray(), salt, hashIterations, hashKeyLength);
 
         try {
@@ -57,7 +70,7 @@ public class User {
         if (password == null) {
             return false;
         } else {
-            return MessageDigest.isEqual(passwordHash, hashPassword(password));
+            return MessageDigest.isEqual(passwordHash, hashPassword(password, salt));
         }
     }
 

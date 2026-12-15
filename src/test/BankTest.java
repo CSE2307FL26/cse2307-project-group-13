@@ -3,6 +3,11 @@ package test;
 import main.Bank;
 import main.User;
 
+import main.BankAccount;
+import java.util.Map;
+import java.util.LinkedHashMap;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -85,6 +90,15 @@ public class BankTest {
 
         assertFalse(testBank.hasAccount(accountNumber));
         assertEquals(0, testBank.getAccountNumbers(testUser).size());
+    }
+
+    @Test
+    public void testClosedAccountNotInAdminView() {
+        int accountNumber = testBank.openAccount(testUser);
+
+        testBank.closeAccount(accountNumber);
+
+        assertFalse(testBank.getAllAccountBalances().containsKey(accountNumber));
     }
 
     @Test
@@ -178,6 +192,36 @@ public class BankTest {
     }
 
     @Test
+    public void testTransferToAnotherCustomer() {
+        User otherUser = new User("otherUser", "otherPassword", false);
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(otherUser);
+        testBank.getAccount(fromAccount).deposit(100);
+
+        testBank.transfer(fromAccount, toAccount, 40);
+
+        assertEquals(60, testBank.getBalance(fromAccount), 0.01);
+        assertEquals(40, testBank.getBalance(toAccount), 0.01);
+        assertFalse(testBank.getAccountNumbers(testUser).contains(toAccount));
+    }
+
+    @Test
+    public void testTransferCountsTowardWithdrawalLimit() {
+        int fromAccount = testBank.openAccount(testUser);
+        int toAccount = testBank.openAccount(testUser);
+        testBank.getAccount(fromAccount).deposit(500);
+        testBank.getAccount(fromAccount).getWithdrawalLimit().setLimit(100);
+
+        try {
+            testBank.transfer(fromAccount, toAccount, 150);
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+        assertEquals(500, testBank.getBalance(fromAccount), 0.01);
+    }
+
+    @Test
     public void testGetAllAccountBalances() {
         int account1 = testBank.openAccount(testUser);
         int account2 = testBank.openAccount(testUser);
@@ -233,4 +277,65 @@ public class BankTest {
         assertTrue(bank.getAccountNumbers(admin).contains(adminAccount));
     }
 
+    @Test
+    public void testTotalBankBalance() {
+        Map<Integer, BankAccount> accounts = new LinkedHashMap<>();
+
+        BankAccount account1 = new BankAccount("customer1");
+        BankAccount account2 = new BankAccount("customer2");
+
+        account1.deposit(100);
+        account2.deposit(250);
+
+        accounts.put(1, account1);
+        accounts.put(2, account2);
+
+        Bank testBank = new Bank(accounts, 3);
+
+        assertEquals(350, testBank.getTotalBankBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBankBalanceEmpty() {
+        Bank testBank = new Bank();
+
+        assertEquals(0, testBank.getTotalBankBalance(), 0.01);
+    }
+
+
+    @Test
+    public void testCannotTransferFromFrozenAccount() {
+        Bank bank = new Bank();
+        User customer = new User("customer", "password123", false);
+
+        int from = bank.openAccount(customer);
+        int to = bank.openAccount(customer);
+
+        bank.getAccount(from).deposit(100);
+        bank.getAccount(from).freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> bank.transfer(from, to, 50));
+
+        assertEquals(100, bank.getBalance(from), 0.01);
+        assertEquals(0, bank.getBalance(to), 0.01);
+    }
+
+    @Test
+    public void testCannotTransferToFrozenAccount() {
+        Bank bank = new Bank();
+        User customer = new User("customer", "password123", false);
+
+        int from = bank.openAccount(customer);
+        int to = bank.openAccount(customer);
+
+        bank.getAccount(from).deposit(100);
+        bank.getAccount(to).freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> bank.transfer(from, to, 50));
+
+        assertEquals(100, bank.getBalance(from), 0.01);
+        assertEquals(0, bank.getBalance(to), 0.01);
+    }
 }

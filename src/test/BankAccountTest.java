@@ -5,10 +5,12 @@ import main.BankAccount;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
@@ -83,23 +85,32 @@ public class BankAccountTest {
 
     @Test
     public void testTransactionHistoryInOrder() {
+        String today = LocalDate.now().toString();
         BankAccount account = new BankAccount("testUser");
 
         account.deposit(50);
         account.withdraw(12.50);
 
-        assertEquals(List.of("Deposit: +$50.00", "Withdrawal: -$12.50"),
-                account.getTransactionHistory());
-    }
+        List<String> history = account.getTransactionHistory();
+        assertEquals(2, history.size());
+        assertTrue(history.get(0).startsWith(today));
+        assertTrue(history.get(0).endsWith(" | Deposit: +$50.00"));
+        assertTrue(history.get(1).startsWith(today));
+        assertTrue(history.get(1).endsWith(" | Withdrawal: -$12.50"));
+    }   
 
     @Test
     public void testRejectedWithdrawalNotInHistory() {
+        String today = LocalDate.now().toString();
         BankAccount account = new BankAccount("testUser");
         account.deposit(50);
 
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(60));
 
-        assertEquals(List.of("Deposit: +$50.00"), account.getTransactionHistory());
+        List<String> history = account.getTransactionHistory();
+        assertEquals(1, history.size());
+        assertTrue(history.get(0).startsWith(today));
+        assertTrue(history.get(0).endsWith(" | Deposit: +$50.00"));
     }
 
     @Test
@@ -121,10 +132,18 @@ public class BankAccountTest {
 
     @Test
     public void testCollectFeeInHistory() {
+        String today = LocalDate.now().toString();
         BankAccount account = new BankAccount("testUser");
+
         account.deposit(100);
         account.collectFee(15);
-        assertEquals(List.of("Deposit: +$100.00", "Fee: -$15.00"), account.getTransactionHistory());
+
+        List<String> history = account.getTransactionHistory();
+        assertEquals(2, history.size());
+        assertTrue(history.get(0).startsWith(today));
+        assertTrue(history.get(0).endsWith(" | Deposit: +$100.00"));
+        assertTrue(history.get(1).startsWith(today));
+        assertTrue(history.get(1).endsWith(" | Fee: -$15.00"));
     }
 
     @Test
@@ -152,10 +171,18 @@ public class BankAccountTest {
 
     @Test
     public void testAddInterestInHistory() {
+        String today = LocalDate.now().toString();
         BankAccount account = new BankAccount("testUser");
+
         account.deposit(200);
         account.addInterest(5);
-        assertEquals(List.of("Deposit: +$200.00", "Interest: +$10.00"), account.getTransactionHistory());
+
+        List<String> history = account.getTransactionHistory();
+        assertEquals(2, history.size());
+        assertTrue(history.get(0).startsWith(today));
+        assertTrue(history.get(0).endsWith(" | Deposit: +$200.00"));
+        assertTrue(history.get(1).startsWith(today));
+        assertTrue(history.get(1).endsWith(" | Interest: +$10.00"));
     }
 
     @Test
@@ -288,5 +315,80 @@ public class BankAccountTest {
         } catch (IllegalArgumentException e) {
             // Expected: account owner is required.
         }
+    }
+
+    @Test
+    public void testAccountStartsUnfrozen() {
+        BankAccount account = new BankAccount("customer");
+
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.deposit(100);
+        account.freeze();
+
+        assertTrue(account.isFrozen());
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCannotDepositIntoFrozenAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> account.deposit(50));
+
+        assertEquals(0, account.getBalance(), 0.01);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testCannotWithdrawFromFrozenAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.deposit(100);
+        int historySize = account.getTransactionHistory().size();
+
+        account.freeze();
+
+        assertThrows(IllegalStateException.class,
+                () -> account.withdraw(50));
+
+        assertEquals(100, account.getBalance(), 0.01);
+        assertEquals(historySize, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testUnfreezeAccount() {
+        BankAccount account = new BankAccount("customer");
+
+        account.freeze();
+        account.unfreeze();
+
+        assertFalse(account.isFrozen());
+
+        account.deposit(50);
+        assertEquals(50, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testRestoredHistoryKeepsOriginalDate() {
+        String previous = "2025-01-15 | Deposit: +$50.00";
+
+        BankAccount account = new BankAccount("testUser", "Savings", 50, List.of(previous));
+
+        account.withdraw(10);
+
+        List<String> history = account.getTransactionHistory();
+        assertEquals(2, history.size());
+        assertEquals(previous, history.get(0));
+        assertTrue(history.get(1).startsWith(LocalDate.now().toString()));
+        assertTrue(history.get(1).endsWith(" | Withdrawal: -$10.00"));
     }
 }
