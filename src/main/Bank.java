@@ -105,4 +105,15 @@ public class Bank {
         return nextAccountNumber;
     }
 
+
+    public double getTotalBankBalance() {
+        double total = 0;
+
+        for (BankAccount account : accounts.values()) {
+            total += account.getBalance();
+        }
+
+        return total;
+    }
+
 }

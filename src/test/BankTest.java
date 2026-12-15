@@ -3,6 +3,10 @@ package test;
 import main.Bank;
 import main.User;
 
+import main.BankAccount;
+import java.util.Map;
+import java.util.LinkedHashMap;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -270,6 +274,31 @@ public class BankTest {
         assertEquals(2, bank.getAccountNumbers(admin).size());
         assertTrue(bank.getAccountNumbers(admin).contains(customerAccount));
         assertTrue(bank.getAccountNumbers(admin).contains(adminAccount));
+    }
+
+    @Test
+    public void testTotalBankBalance() {
+        Map<Integer, BankAccount> accounts = new LinkedHashMap<>();
+
+        BankAccount account1 = new BankAccount("customer1");
+        BankAccount account2 = new BankAccount("customer2");
+
+        account1.deposit(100);
+        account2.deposit(250);
+
+        accounts.put(1, account1);
+        accounts.put(2, account2);
+
+        Bank testBank = new Bank(accounts, 3);
+
+        assertEquals(350, testBank.getTotalBankBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBankBalanceEmpty() {
+        Bank testBank = new Bank();
+
+        assertEquals(0, testBank.getTotalBankBalance(), 0.01);
     }
 
 }
